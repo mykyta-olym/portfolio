@@ -29,24 +29,22 @@ const next = projects[(index + 1) % projects.length];
   <section class="more" aria-label="Continue exploring">
     <SectionLabel text="Next project" />
     {next && (
-      <a class="more__next" href={href(`work/${next.slug}/`)}>
+      <a class="more__next" href={href(`work/${next.slug}/`)} data-reveal-group>
         <div>
           <h2 class="more__title" data-reveal="lines">
             {next.name}
           </h2>
-          <p class="more__kind" data-reveal="fade" data-reveal-delay="0.1">
+          <p class="more__kind" data-reveal="fade" data-reveal-delay="0.04">
             {next.kind}
           </p>
         </div>
-        <span class="more__arrow" data-reveal="fade" data-reveal-delay="0.15">
+        <span class="more__arrow" data-reveal="fade" data-reveal-delay="0.065">
           <Icon name="arrow-up-right" size={64} />
         </span>
       </a>
     )}
     <div class="more__cta" data-reveal="fade">
-      <Button href={href('work/')} variant="dark" hoverText="Explore">
-        All Projects
-      </Button>
+      <Button href={href('work/')} label="All Projects" variant="dark" hoverText="Explore" />
     </div>
   </section>
   <ContactCta />

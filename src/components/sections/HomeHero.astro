@@ -6,7 +6,7 @@ import { href } from '@/lib/paths';
 const portrait = '(max-aspect-ratio: 3/4)';
 ---
 
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title" data-reveal-group>
   <div class="hero__media" aria-hidden="true">
     <picture>
       <source media={portrait} srcset={href('media/hero/mono-grid-portrait-poster.webp')} width="720" height="1280" />
@@ -28,24 +28,21 @@ const portrait = '(max-aspect-ratio: 3/4)';
     <div class="hero__shade"></div>
   </div>
 
-  <div class="hero__intro">
-    <p class="hero__lead" data-reveal="lines" data-reveal-delay="0.15">
-      Backend systems, web apps and machine learning tools, each published with the tests that try to break it.
-    </p>
-    <div class="hero__cta" data-reveal="fade" data-reveal-delay="0.25">
-      <AvatarButton href={href('contact/')}>Get in Touch</AvatarButton>
-    </div>
-  </div>
-
   <div class="hero__main">
     <h1 class="hero__title" id="hero-title" data-reveal="lines">
       <span class="hero__line">Software That</span>
       <span class="hero__line">Holds Up</span>
     </h1>
-    <div class="hero__action" data-reveal="fade" data-reveal-delay="0.35">
-      <Button href={href('work/')} hoverText="View projects">
-        See the Work
-      </Button>
+    <div class="hero__action" data-reveal="fade" data-reveal-delay="0.07">
+      <Button href={href('work/')} label="See the Work" hoverText="View projects" />
+    </div>
+  </div>
+  <div class="hero__intro">
+    <p class="hero__lead" data-reveal="lines" data-reveal-delay="0.04">
+      Backend systems, web apps and machine learning tools, each published with the tests that try to break it.
+    </p>
+    <div class="hero__cta" data-reveal="fade" data-reveal-delay="0.07">
+      <AvatarButton href={href('contact/')} label="Get in Touch" />
     </div>
   </div>
 </section>
@@ -149,19 +146,28 @@ const portrait = '(max-aspect-ratio: 3/4)';
   }
 
   @media (max-width: 767px) {
-    .hero__main {
-      top: 15vh;
-      bottom: auto;
-      left: var(--gutter);
-      right: var(--gutter);
+    .hero {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 3rem;
+      height: auto;
+      min-height: 100svh;
+      padding: clamp(6.25rem, 15svh, 9rem) var(--gutter) clamp(2.5rem, 8svh, 5rem);
+    }
+    .hero__main,
+    .hero__intro {
+      position: relative;
+      inset: auto;
+      width: auto;
     }
 
-    .hero__intro {
-      top: auto;
-      bottom: 8vh;
-      left: var(--gutter);
-      right: var(--gutter);
-      width: auto;
+    .hero__title {
+      font-size: clamp(2.5rem, 11vw, 3.8rem);
+    }
+
+    .hero__action {
+      margin-top: 1.75rem;
     }
 
     .hero__lead {
@@ -169,7 +175,7 @@ const portrait = '(max-aspect-ratio: 3/4)';
     }
   }
 
-  @media (max-height: 640px) and (min-width: 640px) {
+  @media (max-height: 640px) and (min-width: 768px) {
     .hero {
       height: 100svh;
       min-height: 0;

@@ -14,11 +14,11 @@ import {
   WebGLRenderer,
 } from 'three';
 import { damp } from '@/lib/math';
-import { coarsePointer, reducedMotion, type Cleanup } from '@/scripts/core/motion';
+import { coarsePointer, entranceTiming, reducedMotion, type Cleanup } from '@/scripts/core/motion';
 import { gsap } from '@/scripts/core/gsap';
 import { Draggable } from 'gsap/Draggable';
 import { InertiaPlugin } from 'gsap/InertiaPlugin';
-import { playOnStage } from '@/scripts/core/stage';
+import { playOnStage, whenStageReady } from '@/scripts/core/stage';
 
 gsap.registerPlugin(Draggable, InertiaPlugin);
 
@@ -36,9 +36,9 @@ function revealFallback(field: HTMLElement): Cleanup {
         const tile = image.closest<HTMLElement>('[data-field-tile]');
         if (!tile) return;
         const entrance = gsap
-          .timeline({ paused: true, delay: index * 0.035 })
-          .to(tile, { opacity: 1, duration: 0.8, ease: 'power1.out' }, 0)
-          .fromTo(image, { y: 14, scale: 0.96 }, { y: 0, scale: 1, duration: 0.8, ease: 'power1.out' }, 0);
+          .timeline({ paused: true })
+          .to(tile, { opacity: 1, ...entranceTiming(index * 0.01) }, 0)
+          .fromTo(image, { y: 12, scale: 0.98 }, { y: 0, scale: 1, ...entranceTiming(index * 0.01) }, 0);
         cleanups.push(playOnStage(field, entrance));
       })
       .catch(() => undefined);
@@ -56,6 +56,8 @@ export function initDragField(field: HTMLElement): Cleanup {
   }
   const images = [...field.querySelectorAll<HTMLImageElement>('[data-field-tile] img')];
   const title = field.querySelector<HTMLElement>('[data-field-title]');
+  const copy = field.querySelector<HTMLElement>('[data-field-copy]');
+  const hint = field.querySelector<HTMLElement>('[data-field-hint]');
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
   if (!context || images.length === 0) {
@@ -102,10 +104,31 @@ export function initDragField(field: HTMLElement): Cleanup {
   let fallbackCleanup: Cleanup | undefined;
   let titleX = 0,
     titleY = 0,
-    titleTargetX = 0,
-    titleTargetY = 0,
-    blur = 0,
-    targetBlur = 0;
+    titleLimitX = 0,
+    titleLimitY = 0,
+    titleBlur = 0;
+  let copyQueued = false;
+  let copyDeadline = 0;
+  const copyEntrance = { opacity: 1, y: 0, ...entranceTiming(), force3D: false, clearProps: 'opacity,transform' };
+  if (copy) {
+    gsap.set(copy, { opacity: 0, y: 14 });
+    void whenStageReady().then(() => {
+      if (copyQueued || disposed || failed) return;
+      // Keep the text available on devices where decoding the field takes longer than the cover.
+      copyDeadline = window.setTimeout(() => {
+        copyQueued = true;
+        gsap.to(copy, copyEntrance);
+      }, 220);
+    });
+  }
+  const resetTitle = (): void => {
+    window.clearTimeout(copyDeadline);
+    if (copy) {
+      gsap.killTweensOf(copy);
+      gsap.set(copy, { clearProps: 'opacity,transform' });
+    }
+    if (title) gsap.set(title, { clearProps: 'transform,filter' });
+  };
 
   const measure = (): void => {
     const width = field.clientWidth,
@@ -114,6 +137,8 @@ export function initDragField(field: HTMLElement): Cleanup {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
     radius = Math.min(width, height) * 1.2;
+    titleLimitX = Math.min(width * 0.12, 110);
+    titleLimitY = Math.min(height * 0.1, 58);
     const planeW = width <= 1024 ? 135 : 200;
     const heights = images.map((image) => (planeW * image.height) / image.width);
     const cellW = planeW * 1.12;
@@ -129,12 +154,14 @@ export function initDragField(field: HTMLElement): Cleanup {
   };
   const wrap = (value: number, size: number): number => (((value % size) + size) % size) - size / 2;
   const render = (now: number): void => {
-    const dt = previous ? Math.min(0.064, (now - previous) / 1000) : 1 / 60;
+    const dt = previous ? gsap.utils.clamp(0.001, 0.064, (now - previous) / 1000) : 1 / 60;
     previous = now;
-    offsetX += (targetX - offsetX) * damp(21, dt);
-    offsetY += (targetY - offsetY) * damp(21, dt);
+    const stepX = (targetX - offsetX) * damp(21, dt);
+    const stepY = (targetY - offsetY) * damp(21, dt);
+    offsetX += stepX;
+    offsetY += stepY;
     curve += ((dragging ? 1 : 0) - curve) * damp(13, dt);
-    camera.position.z += ((dragging ? 450 : 500) - camera.position.z) * damp(5, dt);
+    camera.position.z += ((dragging ? 450 : 500) - camera.position.z) * damp(7, dt);
     planes.forEach((plane, i) => {
       const position = base[i];
       if (!position) return;
@@ -153,19 +180,23 @@ export function initDragField(field: HTMLElement): Cleanup {
       plane.quaternion.slerp(rotation, damp(3 + curve * 6, dt));
       plane.scale.setScalar(0.6 * (0.96 + intro.progress * 0.04));
     });
-    titleX += (titleTargetX - titleX) * damp(10, dt);
-    titleY += (titleTargetY - titleY) * damp(10, dt);
-    blur += (targetBlur - blur) * damp(10, dt);
     if (title) {
-      title.style.transform = `translate3d(${titleX.toFixed(2)}px, ${titleY.toFixed(2)}px, 0)`;
-      title.style.filter = `blur(${blur.toFixed(2)}px)`;
+      // Heading and photographs use the same rendered displacement through release and inertia.
+      const nextX = gsap.utils.clamp(-titleLimitX, titleLimitX, titleX + stepX * 0.28);
+      const nextY = gsap.utils.clamp(-titleLimitY, titleLimitY, titleY + stepY * 0.23);
+      const speed = Math.hypot(nextX - titleX, nextY - titleY) / dt;
+      titleX = nextX;
+      titleY = nextY;
+      titleBlur += (Math.min(4.5, speed * 0.018) - titleBlur) * damp(23, dt);
+      title.style.transform = titleX || titleY ? `translate(${titleX.toFixed(2)}px, ${titleY.toFixed(2)}px)` : '';
+      title.style.filter = titleBlur > 0.05 ? `blur(${titleBlur.toFixed(2)}px)` : '';
     }
     renderer.render(scene, camera);
     const moving =
       dragging ||
-      Math.hypot(targetX - offsetX, targetY - offsetY, titleX, titleY) > 0.02 ||
+      Math.hypot(targetX - offsetX, targetY - offsetY) > 0.02 ||
+      titleBlur > 0.05 ||
       curve > 0.001 ||
-      blur > 0.01 ||
       Math.abs(camera.position.z - 500) > 0.05;
     frame = moving && visible && !document.hidden ? requestAnimationFrame(render) : 0;
   };
@@ -189,7 +220,7 @@ export function initDragField(field: HTMLElement): Cleanup {
     canvas.hidden = true;
     field.classList.remove('has-webgl');
     drag?.disable();
-    if (title) gsap.set(title, { clearProps: 'transform,filter' });
+    resetTitle();
     fallbackCleanup = revealFallback(field);
   };
   canvas.addEventListener('webglcontextlost', onContextLost);
@@ -198,11 +229,6 @@ export function initDragField(field: HTMLElement): Cleanup {
   const syncDrag = function (this: Draggable): void {
     targetX = this.x * 1.2;
     targetY = touch ? 0 : this.y * 1.2;
-    if (dragging) {
-      titleTargetX = this.deltaX * 0.5;
-      titleTargetY = touch ? 0 : this.deltaY * 0.5;
-      targetBlur = Math.min(8, Math.hypot(this.deltaX, touch ? 0 : this.deltaY) * 0.3);
-    }
     kick();
   };
   const [drag] = Draggable.create(proxy, {
@@ -224,7 +250,6 @@ export function initDragField(field: HTMLElement): Cleanup {
     onThrowUpdate: syncDrag,
     onRelease() {
       dragging = false;
-      titleTargetX = titleTargetY = targetBlur = 0;
       field.classList.remove('is-dragging');
       kick();
     },
@@ -276,8 +301,16 @@ export function initDragField(field: HTMLElement): Cleanup {
             drag?.enable();
           },
         })
-        .to(canvas, { opacity: 1, duration: 0.8, ease: 'power1.out' }, 0)
-        .to(intro, { progress: 1, duration: 0.8, ease: 'power1.out', onUpdate: kick }, 0);
+        .to(canvas, { opacity: 1, ...entranceTiming() }, 0)
+        .to(intro, { progress: 1, ...entranceTiming(), onUpdate: kick }, 0);
+      if (copy && !copyQueued) {
+        copyQueued = true;
+        window.clearTimeout(copyDeadline);
+        entrance.to(copy, copyEntrance, 0);
+      }
+      if (hint && touch) {
+        entrance.fromTo(hint, { y: 8 }, { y: 0, opacity: 1, ...entranceTiming(0.06), clearProps: 'opacity,transform' }, 0);
+      }
       entranceCleanup = playOnStage(field, entrance);
     })
     .catch(() => {
@@ -305,6 +338,6 @@ export function initDragField(field: HTMLElement): Cleanup {
     renderer.dispose();
     canvas.remove();
     field.classList.remove('has-webgl');
-    if (title) gsap.set(title, { clearProps: 'transform,filter' });
+    resetTitle();
   };
 }

@@ -98,6 +98,72 @@ test('contact hover labels slide inside their link without changing its destinat
   await expect(link).toBeFocused();
 });
 
+test('footer arrow follows the visible label inside a stable link', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'hover is a mouse interaction');
+  await page.goto('work/');
+  await waitForStage(page);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const link = page.locator('.footer__external');
+  await expect(link.locator('svg')).toBeVisible();
+  const measure = (showNext: boolean) =>
+    link.evaluate((element, next) => {
+      const label = element.querySelector(next ? '.hover-link__next' : '.hover-link__inner');
+      const icon = element.querySelector('svg');
+      if (!label || !icon) throw new Error('Missing footer link label or arrow');
+      const text = document.createRange();
+      text.selectNodeContents(label);
+      const arrow = icon.getBoundingClientRect();
+      return { x: arrow.left, gap: arrow.left - text.getBoundingClientRect().right, width: element.clientWidth };
+    }, showNext);
+  const original = await measure(false);
+  await link.hover();
+  await expect.poll(async () => (await measure(true)).x).toBeLessThan(original.x - 90);
+  await expect.poll(async () => (await measure(true)).gap).toBeCloseTo(original.gap, 0);
+  expect((await measure(true)).width).toBe(original.width);
+  await page.mouse.move(10, 10);
+  await expect.poll(async () => (await measure(false)).x).toBeCloseTo(original.x, 0);
+});
+
+test('hero text and actions settle together after the loader', async ({ page }) => {
+  const parts = ['.hero__title .line-slide', '.hero__lead .line-slide', '.hero__action', '.hero__cta'];
+  await page.addInitScript((selectors) => {
+    window.addEventListener(
+      'stage:ready',
+      () => {
+        const remaining = new Set(selectors);
+        const sample = (): void => {
+          for (const selector of remaining) {
+            const nodes = [...document.querySelectorAll(selector)];
+            if (
+              nodes.length &&
+              nodes.every((node) => {
+                const style = getComputedStyle(node);
+                return Number(style.opacity) > 0.995 && Math.abs(new DOMMatrix(style.transform).m42) < 0.25;
+              })
+            ) {
+              performance.mark(selector);
+              remaining.delete(selector);
+            }
+          }
+          if (remaining.size) requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      },
+      { once: true },
+    );
+  }, parts);
+  await page.goto('./');
+  await waitForStage(page);
+  const finishes = () =>
+    page.evaluate(
+      (selectors) => selectors.flatMap((selector) => performance.getEntriesByName(selector).map((mark) => mark.startTime)),
+      parts,
+    );
+  await expect.poll(async () => (await finishes()).length).toBe(parts.length);
+  const times = await finishes();
+  expect(Math.max(...times) - Math.min(...times)).toBeLessThan(60);
+});
+
 test('back to top returns to the top of the page', async ({ page }) => {
   await page.goto('work/');
   await waitForStage(page);
@@ -200,6 +266,7 @@ test('about photographs enter smoothly and keep a stable fallback after a slow t
   try {
     await page.goto('about/', { waitUntil: 'domcontentloaded' });
     await waitForStage(page);
+    await expect(page.locator('[data-field-copy]')).toHaveCSS('opacity', '1');
     const photograph = page.locator('[data-field-tile] img').first();
     await expect.poll(() => photograph.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
     await expect(page.locator('.field')).toHaveClass(/is-static/);
@@ -254,12 +321,17 @@ test('the about field moves when dragged', async ({ page, isMobile }) => {
   await expect(page.locator('.field')).toHaveClass(/has-webgl/);
   await expect(page.locator('.field')).toHaveAttribute('data-field-state', 'ready');
   const canvas = page.locator('[data-field-canvas]');
+  const title = page.locator('[data-field-title]');
+  const titleX = (): Promise<number> => title.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m41);
   const before = await canvas.screenshot();
   await page.mouse.move(700, 450);
   await page.mouse.down();
   await page.mouse.move(400, 300, { steps: 10 });
+  expect(await titleX()).toBeLessThan(-30);
   await page.mouse.up();
   await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
+  await expect(title).toHaveCSS('filter', 'none');
+  expect(await titleX()).toBeLessThan(-30);
 });
 
 test('typing, pauses and backspacing keep one cursor in the navigation', async ({ page }) => {

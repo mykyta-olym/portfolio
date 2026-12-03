@@ -10,7 +10,7 @@ interface Props {
 const { project } = Astro.props;
 ---
 
-<header class="case-hero" data-module="case-hero">
+<header class="case-hero" data-module="case-hero" data-reveal-group>
   <CaseBackdrop slug={project.slug} />
   <div class="case-hero__content">
     <LogoMark size={28} class="case-hero__mark" data-reveal="fade" />
@@ -20,7 +20,7 @@ const { project } = Astro.props;
     <h1 class="case-hero__title" data-reveal="lines">
       {project.name}
     </h1>
-    <p class="case-hero__tagline" data-reveal="lines" data-reveal-delay="0.2">
+    <p class="case-hero__tagline" data-reveal="lines" data-reveal-delay="0.06">
       {project.tagline}
     </p>
   </div>

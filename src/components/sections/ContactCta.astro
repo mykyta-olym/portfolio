@@ -7,17 +7,15 @@ import { href } from '@/lib/paths';
 ---
 
 <section class="cta" aria-labelledby="cta-title">
-  <div class="cta__lead">
+  <div class="cta__lead" data-reveal-group>
     <h2 class="cta__title" id="cta-title" data-reveal="lines">
       Let's build something that works
     </h2>
     <p class="cta__text" data-reveal="fade">
       Have a project, a role or a question about my code? Write to me.
     </p>
-    <div data-reveal="fade" data-reveal-delay="0.15">
-      <Button href={href('contact/')} hoverText="Let's talk">
-        Get in Touch
-      </Button>
+    <div data-reveal="fade" data-reveal-delay="0.06">
+      <Button href={href('contact/')} label="Get in Touch" hoverText="Let's talk" />
     </div>
   </div>
   <div class="cta__faq">

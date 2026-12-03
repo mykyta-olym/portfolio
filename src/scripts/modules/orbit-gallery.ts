@@ -1,7 +1,7 @@
 // Keep the source's stacked entrance and fan-out. The two-sided cards explain a
 // working process, stay upright while orbiting and pause for reading.
 import { gsap, ScrollTrigger } from '@/scripts/core/gsap';
-import { coarsePointer, reducedMotion, type Cleanup } from '@/scripts/core/motion';
+import { coarsePointer, entranceDuration, entranceEase, reducedMotion, type Cleanup } from '@/scripts/core/motion';
 import { whenStageReady } from '@/scripts/core/stage';
 
 export function initOrbitGallery(section: HTMLElement): Cleanup {
@@ -23,14 +23,14 @@ export function initOrbitGallery(section: HTMLElement): Cleanup {
   const expand = (card: HTMLButtonElement | null): void => {
     if (selected) {
       selected.setAttribute('aria-expanded', 'false');
-      gsap.to(selected, { ...resting.get(selected), duration: reduce ? 0 : 0.5, ease: 'power1.inOut', overwrite: 'auto' });
+      gsap.to(selected, { ...resting.get(selected), duration: reduce ? 0 : entranceDuration, ease: entranceEase, overwrite: 'auto' });
     }
     selected = card;
     section.classList.toggle('has-expanded', Boolean(card));
     if (card) {
       if (!resting.has(card)) resting.set(card, { x: Number(gsap.getProperty(card, 'x')), y: Number(gsap.getProperty(card, 'y')) });
       card.setAttribute('aria-expanded', 'true');
-      gsap.to(card, { x: 0, y: 0, duration: reduce ? 0 : 0.5, ease: 'power1.inOut', overwrite: 'auto' });
+      gsap.to(card, { x: 0, y: 0, duration: reduce ? 0 : entranceDuration, ease: entranceEase, overwrite: 'auto' });
       const stage = section.querySelector<HTMLElement>('.orbit__stage');
       if (stage)
         gsap.to(window, {
@@ -38,8 +38,8 @@ export function initOrbitGallery(section: HTMLElement): Cleanup {
             y: stage.getBoundingClientRect().top + window.scrollY + stage.clientHeight / 2 - window.innerHeight / 2,
             autoKill: true,
           },
-          duration: reduce ? 0 : 0.5,
-          ease: 'power1.inOut',
+          duration: reduce ? 0 : entranceDuration,
+          ease: entranceEase,
         });
     }
   };
@@ -92,6 +92,7 @@ export function initOrbitGallery(section: HTMLElement): Cleanup {
       // The same stacked entrance on every screen. Phones scale it to their narrow cards and
       // play it a little faster, so the ring is ready within one swipe.
       const lift = (compact ? 30 : 50) + (cards[0]?.offsetHeight ?? 120) / 2;
+      const spreadDuration = 0.64;
       timeline
         .from(cards, {
           y: window.innerHeight / 2 + 200,
@@ -105,20 +106,20 @@ export function initOrbitGallery(section: HTMLElement): Cleanup {
         .to(cards, { y: -lift, duration: 0.5, ease: 'power1.out' })
         .to(cards, { rotation: (i) => (i * 360) / count, rotateY: 15, duration: 1, ease: 'power1.out' }, '<')
         .addLabel('spread')
-        .to(cards, { ...positions, rotation: 0, rotateY: 0, duration: 0.9, ease: 'power1.inOut' })
+        .to(cards, { ...positions, rotation: 0, rotateY: 0, duration: spreadDuration, ease: entranceEase })
         // Reset the pivot only in the flat pose, where it cannot move a card.
         .set(cards, { transformOrigin: 'center center' });
       if (heading)
         timeline.fromTo(
           heading,
-          { opacity: 0, filter: 'blur(40px)' },
-          { opacity: 1, filter: 'blur(0px)', duration: 0.72, ease: 'power1.out' },
-          'spread',
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: entranceDuration, ease: entranceEase, force3D: false },
+          `spread+=${spreadDuration - entranceDuration}`,
         );
       if (compact) timeline.timeScale(1.25);
     } else {
       gsap.set(cards, positions);
-      if (heading) gsap.set(heading, { opacity: 1, filter: 'blur(0px)' });
+      if (heading) gsap.set(heading, { opacity: 1, y: 0 });
     }
     timeline.add(() => {
       interactive = true;

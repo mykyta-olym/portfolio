@@ -6,7 +6,6 @@ import { initPageTransitions } from '@/scripts/modules/page-transition';
 import { initAwayTitle, initBackgroundVideo, initBackToTop, initCopy } from '@/scripts/modules/page-details';
 import { ScrollTrigger } from '@/scripts/core/gsap';
 import { initFadeReveals, initLineReveals } from '@/scripts/text/line-reveal';
-import { initScramble } from '@/scripts/text/scramble';
 import { initScrollRise } from '@/scripts/text/scroll-rise';
 import { initMenu } from '@/scripts/modules/menu';
 import { whenStageReady } from '@/scripts/core/stage';
@@ -61,7 +60,7 @@ async function mountModules(): Promise<void> {
 function start(): void {
   cleanups.push(initAwayTitle());
   // Fonts, line measurements and section layout settle under the transition cover.
-  const prepared = Promise.all([Promise.all([initLineReveals(), initFadeReveals(), initScrollRise(), initScramble()]), mountModules()])
+  const prepared = Promise.all([Promise.all([initLineReveals(), initFadeReveals(), initScrollRise()]), mountModules()])
     .then(([textCleanups]) => {
       cleanups.push(...textCleanups);
       // Pinned sections change the page height; recalculate once everything is mounted.

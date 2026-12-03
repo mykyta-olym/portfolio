@@ -26,7 +26,7 @@ Sources and the laptop edit prompt are in [ASSETS.md](ASSETS.md).
 ## What is on the site
 
 - Home: the reference's synchronized four-beat loader, the monochrome hero loop, a scroll-linked line reveal,
-  a two-sided orbit of process photographs and short explanations, a pinned list of disciplines with matching examples, a picture that shrinks into a frame, selected
+  a two-sided orbit of process photographs and short explanations, disciplines with matching examples, a laptop showcase, selected
   projects with Swiper image strips, contact and FAQ, and a footer that reveals itself
   under the page with a pixel wordmark that reacts to the pointer.
 - Work: all six projects.
@@ -53,23 +53,32 @@ with the page, including content near its bottom edge; further down, GSAP line a
 share one viewport threshold. Completed headings stay visible after reflow, and navigation typing
 reserves its width while the cursor moves. The footer rows rise into place, tied to the scroll,
 while the page slides off them; the 404 page and the next-project link have the same entrances.
-Entrance easing has a short finish; scroll-linked text and the picture frame use only a
-120 ms catch-up. Hover labels share a 240 ms CSS transition that reverses from its current
+Related elements enter with a short stagger and finish together after 440 ms.
+Scroll-linked text and the picture frame follow the native scroll position directly.
+Hover labels and their arrows share a 220 ms CSS transition that reverses from its current
 position, and process cards finish their return flip before the orbit resumes.
 
-Touch layouts use short paragraph entrances instead of scrubbed line masks; text stays readable
-after scrolling back. The six process cards appear within 0.8 s without the desktop's large
-stacked flips. Phone project strips show one centered image, native horizontal scrolling,
-44 px previous/next buttons, a slide count and a swipe hint. Short touch headings rise as complete text
-blocks, without SplitText reflow; labels decode once. Project names, descriptions and galleries,
-section labels, principles, FAQ and case information have consistent one-time entrances.
-The phone showcase reveals its heading on entry and uses a shorter sticky section. About keeps
-its original free-moving photographic field. Its photographs fade and settle into place after
-the page opens; dragging becomes available when that entrance finishes. Slow textures (2.5 s)
+Touch layouts play line entrances when paragraphs enter the viewport. Text stays readable
+after scrolling back. The six process cards use a faster entrance with smaller flips.
+Phone project strips show one centered image, native horizontal scrolling,
+44 px previous/next buttons, a slide count and a swipe hint. The Selected Work introduction
+follows scrolling on desktop. Project names, descriptions and previews enter as rows, and
+the number and text of each About principle finish their entrance together.
+On wide desktops with a fine pointer, What I Do changes examples as you scroll and the
+showcase opens full-bleed before shrinking into a frame. The caption appears over the image
+and follows the top of the frame. Smaller and touch screens present the examples and framed
+artwork in normal document flow. Reduced-motion mode shows the same content without the scroll
+effects. The contact backdrop uses a still image on touch screens and
+with reduced motion. About keeps
+its original free-moving photographic field. The title and photographs enter together when the
+textures are ready. Slow loading lets the title appear early. During a drag, the title follows
+the field's momentum within its bounds and clears its slight blur as it settles.
+Dragging becomes available when the photographs finish entering. Slow textures (2.5 s)
 or GPU context loss switch to decoded HTML photographs with the same gentle entrance, without
 a late swap back to another layout.
 Astro's built-in hover prefetch warms internal pages. The navigation pill expands into one
-opaque black menu panel; its contents keep their layout throughout opening and closing.
+opaque black menu panel. A moving clip reveals the panel at its final size while its links enter.
+The menu video starts after the entrance on desktops, and touch screens use its poster.
 The background stays in place and becomes inert until closing finishes. Overlay scroll locks
 also cancel an active return-to-top or card-centering scroll. Project strips retain each image's native proportions.
 

@@ -6,188 +6,138 @@ import { disciplines } from '@/data/disciplines';
 
 <section class="disciplines" data-module="disciplines" aria-labelledby="disciplines-label" style={`--count: ${disciplines.length}`}>
   <div class="disciplines__sticky">
-    <SectionLabel text="What I do" class="disciplines__label" />
-    <h2 class="visually-hidden" id="disciplines-label">
-      What I do
-    </h2>
-    <ol class="disciplines__list" data-reveal="fade">
-      {disciplines.map((item, index) => (
-        <li class:list={['disciplines__item', { 'is-active': index === 0 }]} data-discipline-item>
+    <SectionLabel text="What I do" as="h2" id="disciplines-label" />
+    <ol class="disciplines__list">
+      {disciplines.map((item) => (
+        <li class="disciplines__item" data-discipline-item>
           <h3 class="disciplines__title">{item.title}</h3>
+          <figure class="disciplines__figure" data-discipline-image>
+            <div class="disciplines__picture">
+              <Image
+                src={item.image.src}
+                alt={item.image.alt}
+                widths={[480, 960, 1280]}
+                sizes="(min-width: 1024px) 36vw, (min-width: 640px) 44vw, 88vw"
+                loading="lazy"
+              />
+            </div>
+            <figcaption class="disciplines__description">{item.description}</figcaption>
+          </figure>
         </li>
       ))}
     </ol>
-    <div class="disciplines__media" data-reveal="fade" data-reveal-delay="0.1">
-      {disciplines.map((item, index) => (
-        <figure class:list={['disciplines__figure', { 'is-active': index === 0 }]} data-discipline-image>
-          <div class="disciplines__picture">
-            <Image src={item.image.src} alt={item.image.alt} widths={[480, 960]} sizes="(min-width: 1024px) 32vw, 80vw" loading="lazy" />
-          </div>
-          <figcaption class="disciplines__description">{item.description}</figcaption>
-        </figure>
-      ))}
-    </div>
   </div>
 </section>
 
 <style>
   .disciplines {
     position: relative;
-    height: calc(100vh + var(--count) * 30vh);
     background: var(--color-black);
   }
 
   .disciplines__sticky {
-    position: sticky;
-    top: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 32vw);
-    grid-template-rows: auto 1fr;
-    align-items: center;
-    column-gap: 4vw;
-    height: 100vh;
-    padding: 18vh calc(var(--gutter) + 1.9vw) 12vh 11.1vw;
-  }
-
-  .disciplines__sticky :global(.disciplines__label) {
-    grid-column: 1 / -1;
-    align-self: start;
-    margin-left: -6.25vw;
+    gap: clamp(1.75rem, 4vw, 3rem);
+    padding: var(--section-space) var(--gutter);
   }
 
   .disciplines__list {
     display: grid;
-    gap: 0.15em;
-    align-self: center;
-  }
-
-  /* Dimmed lines keep 3:1 contrast, the AA minimum for large text. */
-  .disciplines__item {
-    opacity: 0.4;
-    transition: opacity 0.3s ease;
-  }
-
-  .disciplines__item:global(.is-active) {
-    opacity: 1;
+    gap: clamp(2rem, 5vw, 4rem);
   }
 
   .disciplines__title {
-    font-size: var(--fs-display);
+    font-size: clamp(1.5rem, 4.5vw, 2rem);
     font-weight: 600;
-    line-height: 1;
+    line-height: 1.1;
     letter-spacing: var(--tracking-display);
-    color: var(--color-white);
-  }
-
-  /* All figures share one grid cell, so swapping them never changes the layout. */
-  .disciplines__media {
-    display: grid;
-    align-self: center;
   }
 
   .disciplines__figure {
-    grid-area: 1 / 1;
-    margin: 0;
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-    transition:
-      opacity 0.32s ease,
-      visibility 0.32s;
-  }
-
-  .disciplines__figure:global(.is-active) {
-    opacity: 1;
-    visibility: visible;
-    transition-delay: 0s;
+    margin-top: 0.75rem;
   }
 
   .disciplines__picture {
     aspect-ratio: 464 / 300;
     overflow: hidden;
     border-radius: 3px;
+    background: var(--color-surface-2);
   }
 
   .disciplines__picture :global(img) {
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    transform: scale(1.03);
-    transition: transform 0.32s var(--ease-hover);
-  }
-
-  .disciplines__figure:global(.is-active) .disciplines__picture :global(img) {
-    transform: none;
+    object-fit: contain;
   }
 
   .disciplines__description {
-    max-width: 26rem;
-    margin-top: 0.9rem;
-    font-size: var(--fs-small);
+    max-width: 35ch;
+    margin-top: 0.75rem;
+    font-size: clamp(0.875rem, 1vw, 1rem);
     line-height: 1.45;
     color: var(--color-text-muted);
   }
 
-  @media (max-width: 1023px) {
-    .disciplines {
-      height: calc(100svh + var(--count) * 30svh);
-    }
-    .disciplines__sticky {
-      height: 100svh;
-      grid-template-columns: 1fr;
-      grid-template-rows: auto auto auto;
-      align-content: center;
-      row-gap: 2rem;
-      padding: 14vh var(--gutter) 8vh;
-    }
-
-    .disciplines__sticky :global(.disciplines__label) {
-      margin-left: 0;
-    }
-
-    .disciplines__media {
-      width: min(100%, 26rem);
-      justify-self: end;
+  @media (min-width: 640px) {
+    .disciplines__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  /* A landscape viewport still needs room below the fixed navigation. */
-  @media (max-height: 640px) and (min-width: 640px) {
-    .disciplines__sticky {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 40%);
-      grid-template-rows: auto minmax(0, 1fr);
-      align-content: normal;
-      gap: 1rem 4vw;
-      padding: 5.75rem var(--gutter) 1.5rem;
-    }
-
-    .disciplines__sticky :global(.disciplines__label) {
-      margin-left: 0;
-    }
-
-    .disciplines__title {
-      font-size: clamp(1.375rem, 8vh, 2.75rem);
-    }
-
-    .disciplines__media {
-      width: 100%;
-    }
-
-    .disciplines__picture {
-      height: min(35vh, 12rem);
-      aspect-ratio: auto;
-    }
-
-    .disciplines__picture :global(img) {
-      object-fit: contain;
-    }
+  .disciplines:global(.is-pinned) {
+    --discipline-media-width: clamp(19rem, 36vw, 38rem);
+    --discipline-gap: clamp(2rem, 5vw, 6rem);
+    height: calc(100svh + var(--count) * clamp(6rem, 19svh, 13rem));
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .disciplines__item,
-    .disciplines__figure,
-    .disciplines__picture :global(img) {
-      transition: none;
+  .disciplines:global(.is-pinned) .disciplines__sticky {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 1.25rem;
+    padding-block: clamp(5.5rem, 12svh, 8rem) clamp(2rem, 7svh, 6rem);
+  }
+
+  .disciplines:global(.is-pinned) .disciplines__list {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: 0.35rem;
+    padding-inline: clamp(0rem, 3vw, 3rem) calc(var(--discipline-media-width) + var(--discipline-gap));
+  }
+
+  .disciplines:global(.is-pinned) .disciplines__title {
+    font-size: var(--fs-display);
+    line-height: 1.06;
+    color: #777;
+    transition: color var(--duration-base) ease;
+  }
+
+  .disciplines:global(.is-pinned) .disciplines__figure {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    width: var(--discipline-media-width);
+    min-height: calc(var(--discipline-media-width) * 300 / 464 + 4rem);
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-base) ease;
+  }
+
+  .disciplines:global(.is-pinned) .disciplines__item:global(.is-active) .disciplines__title {
+    color: var(--color-white);
+  }
+
+  .disciplines:global(.is-pinned) .disciplines__item:global(.is-active) .disciplines__figure {
+    opacity: 1;
+  }
+
+  @media (max-height: 780px) {
+    .disciplines:global(.is-pinned) {
+      --discipline-media-width: min(36vw, 52svh);
     }
   }
 </style>

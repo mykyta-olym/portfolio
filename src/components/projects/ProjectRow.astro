@@ -9,28 +9,31 @@ import { projectHref } from '@/lib/paths';
 interface Props {
   project: Project;
   headingLevel?: 'h2' | 'h3';
+  featured?: boolean;
 }
 
-const { project, headingLevel: Heading = 'h3' } = Astro.props;
+const { project, headingLevel: Heading = 'h3', featured = false } = Astro.props;
 const link = projectHref(project.slug);
 ---
 
-<article class="row" aria-labelledby={`row-${project.slug}`}>
-  <Heading class="row__name" id={`row-${project.slug}`} data-reveal="fade">
-    <a href={link} class="row__link">
-      {project.name}
+<article class="row" aria-labelledby={`row-${project.slug}`} data-reveal-group>
+  <Heading class="row__name" id={`row-${project.slug}`} data-reveal="fade" data-scramble-group={featured || undefined}>
+    <a href={link} class="row__link" aria-label={featured ? project.name : undefined}>
+      <span data-scramble={featured || undefined}>{project.name}</span>
       <Icon name="arrow-up-right" size={16} />
     </a>
   </Heading>
-  <div class="row__info" data-scramble-group data-reveal="fade" data-reveal-delay="0.06">
-    <ul class="row__tags" aria-label="Stack">
+  <div class="row__info">
+    <ul class="row__tags" aria-label="Stack" data-scramble-group data-reveal="fade" data-reveal-delay="0.035">
       {project.tags.map((tag) => (
         <Tag text={tag} />
       ))}
     </ul>
-    <p class="row__summary">{project.summary}</p>
+    <p class="row__summary" data-reveal="lines" data-reveal-delay="0.055">
+      {project.summary}
+    </p>
   </div>
-  <div class="row__gallery" data-reveal="fade" data-reveal-delay="0.12">
+  <div class="row__gallery" data-reveal="fade" data-reveal-motion="media" data-reveal-delay="0.06">
     <div class="row__strip swiper" data-module="drag-scroll" tabindex="0" role="region" aria-label={`${project.name} images`}>
       <ul class="row__images swiper-wrapper" tabindex="0" aria-label={`${project.name} slides`}>
         {project.strip.map((item) => (
@@ -94,6 +97,15 @@ const link = projectHref(project.slug);
     content: '';
     position: absolute;
     inset: 0;
+  }
+
+  .row__link :global(svg) {
+    flex: none;
+    transition: translate var(--duration-hover) var(--ease-hover);
+  }
+
+  .row__link:focus-visible :global(svg) {
+    translate: -3px -1px;
   }
 
   .row__info {
@@ -172,8 +184,21 @@ const link = projectHref(project.slug);
     .row:hover {
       background: rgb(255 255 255 / 3%);
     }
-    .row:hover .row__image :global(img) {
+    .row__link:hover :global(svg) {
+      translate: -3px -1px;
+    }
+
+    .row__image:hover :global(img) {
       transform: scale(1.035);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row__link :global(svg),
+    .row__image :global(img) {
+      translate: none;
+      transform: none;
+      transition: none;
     }
   }
 

@@ -1,78 +1,177 @@
 ---
+import Icon from './Icon.astro';
+
 interface Props {
-  href: string;
+  href?: string;
   label: string;
   hoverText?: string;
   external?: boolean;
   as?: 'a' | 'span';
   align?: 'start' | 'center' | 'end';
+  arrowSize?: number;
+  class?: string;
+  'aria-current'?: 'page' | undefined;
 }
-const { href, label, hoverText = label, external = false, as: Tag = 'a', align = 'start' } = Astro.props;
+const {
+  href,
+  label,
+  hoverText = label,
+  external = false,
+  as: Tag = 'a',
+  align = 'start',
+  arrowSize,
+  class: className,
+  'aria-current': current,
+  ...attributes
+} = Astro.props;
 ---
 
 <Tag
-  class="hover-link"
+  {...attributes}
+  class:list={['hover-link', className]}
   href={Tag === 'a' ? href : undefined}
-  data-hover-text={hoverText}
-  style={`--hover-align: ${align}`}
+  style={`--hover-align: ${align}; --hover-icon-size: ${arrowSize ?? 0}px`}
   aria-label={Tag === 'a' ? label : undefined}
+  aria-current={current}
   target={Tag === 'a' && external ? '_blank' : undefined}
   rel={Tag === 'a' && external ? 'noopener' : undefined}
 >
-  <span class="hover-link__inner">{label}</span>
-  <span class="hover-link__next" aria-hidden="true">
-    {hoverText}
+  <span class="hover-link__mask">
+    <span class="hover-link__inner">{label}</span>
+    <span class="hover-link__next" aria-hidden="true">
+      {hoverText}
+    </span>
   </span>
+  {arrowSize && (
+    <span class:list={['hover-link__icon', { 'hover-link__icon--tracks': align === 'start' }]} aria-hidden="true">
+      {align === 'start' ? (
+        <span class="hover-link__from" data-label={label}>
+          <span class="hover-link__to" data-label={hoverText}>
+            <slot name="icon">
+              <Icon name="arrow-up-right" size={arrowSize} />
+            </slot>
+          </span>
+        </span>
+      ) : (
+        <Icon name="arrow-up-right" size={arrowSize} />
+      )}
+    </span>
+  )}
 </Tag>
 
 <style>
-  /* Both labels travel the same distance inside a fixed mask, including on reversal. */
   .hover-link {
-    position: relative;
-    display: inline-grid;
-    place-items: center var(--hover-align);
-    min-height: 24px;
-    overflow: hidden;
+    --hover-gap: 0.4rem;
+    --hover-progress: 0;
+    display: inline-flex;
+    align-items: center;
     vertical-align: middle;
+    gap: var(--hover-gap);
+    min-block-size: max(var(--hover-target, 1.5rem), var(--hover-touch-target, 0px));
   }
+
+  .hover-link__mask {
+    align-self: stretch;
+    display: inline-grid;
+    flex: 1 0 auto;
+    overflow: clip;
+  }
+
+  /* The two labels size one mask, keeping the hit area fixed in both states. */
+  .hover-link__inner,
   .hover-link__next {
-    position: absolute;
-    inset: 0;
     display: grid;
-    place-items: center var(--hover-align);
-    transform: translate3d(0, 100%, 0);
-    overflow: hidden;
-  }
-  .hover-link::after {
-    content: attr(data-hover-text);
     grid-area: 1 / 1;
+    place-items: center var(--hover-align);
+    white-space: nowrap;
+    transition: translate var(--duration-hover) var(--ease-hover);
+  }
+
+  .hover-link__inner {
+    translate: 0 calc(-100% * var(--hover-progress));
+  }
+
+  .hover-link__next {
+    translate: 0 calc(100% * (1 - var(--hover-progress)));
+    visibility: var(--hover-next-visibility, hidden);
+    transition:
+      translate var(--duration-hover) var(--ease-hover),
+      visibility 0s var(--hover-next-delay, var(--duration-hover));
+  }
+
+  .hover-link__icon {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--hover-icon-size);
+    block-size: 1em;
+  }
+
+  .hover-link__icon--tracks {
+    /* Start the two transforms at the same origin as the labels. */
+    position: absolute;
+    inset-inline-start: var(--hover-padding-start, 0px);
+  }
+
+  .hover-link:has(.hover-link__icon--tracks) {
+    position: relative;
+    padding-inline-end: calc(var(--hover-gap) + var(--hover-icon-size) + var(--hover-padding-end, 0px));
+  }
+
+  .hover-link__from,
+  .hover-link__to {
+    position: absolute;
+    inset-inline-start: 0;
+    inline-size: max-content;
+    transition: translate var(--duration-hover) var(--ease-hover);
+  }
+
+  /* Each track translates by its own label width. The icon follows their combined movement. */
+  .hover-link__from::before,
+  .hover-link__to::before {
+    content: attr(data-label);
     visibility: hidden;
     white-space: nowrap;
   }
-  .hover-link__inner,
-  .hover-link__next {
-    transition: transform var(--duration-hover) var(--ease-hover);
-    white-space: nowrap;
+
+  .hover-link__from {
+    translate: calc(100% * (1 - var(--hover-progress))) 0;
   }
-  .hover-link__inner {
-    grid-area: 1 / 1;
-    display: grid;
-    place-items: center var(--hover-align);
-    min-height: 24px;
-    height: 100%;
+
+  .hover-link__to {
+    inset-block-start: 0;
+    translate: calc(100% * var(--hover-progress)) 0;
   }
-  .hover-link:is(:hover, :focus-visible) .hover-link__next,
-  :global(a:is(:hover, :focus-visible)) > .hover-link .hover-link__next {
-    transform: translate3d(0, 0, 0);
+
+  .hover-link__to :global(svg) {
+    position: absolute;
+    inset-inline-start: var(--hover-gap);
+    inset-block-start: 50%;
+    translate: 0 -50%;
   }
-  .hover-link:is(:hover, :focus-visible) .hover-link__inner,
-  :global(a:is(:hover, :focus-visible)) > .hover-link .hover-link__inner {
-    transform: translate3d(0, -100%, 0);
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hover-link:focus-visible,
+    :global(a:focus-visible) > .hover-link {
+      --hover-progress: 1;
+      --hover-next-visibility: visible;
+      --hover-next-delay: 0s;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .hover-link:hover,
+      :global(a:hover) > .hover-link {
+        --hover-progress: 1;
+        --hover-next-visibility: visible;
+        --hover-next-delay: 0s;
+      }
+    }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .hover-link__inner,
-    .hover-link__next {
-      transition: none;
+
+  @media (pointer: coarse) {
+    a.hover-link {
+      --hover-touch-target: 2.75rem;
     }
   }
 </style>

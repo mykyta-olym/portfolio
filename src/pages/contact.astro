@@ -13,9 +13,9 @@ import { href } from '@/lib/paths';
   footer={false}
   description="Contact Mykyta Olym by email, Telegram or LinkedIn. Based in Košice, Slovakia."
 >
-  <section class="contact" aria-labelledby="contact-title">
+  <section class="contact" aria-labelledby="contact-title" data-reveal-group>
     <picture class="contact__backdrop" aria-hidden="true" data-reveal="fade" data-reveal-motion="opacity">
-      <source media="(prefers-reduced-motion: reduce)" srcset={href('media/contact/cubic-still.webp')} />
+      <source media="(prefers-reduced-motion: reduce), (pointer: coarse)" srcset={href('media/contact/cubic-still.webp')} />
       <img src={href('media/contact/cubic-loop.webp')} alt="" width="800" height="500" fetchpriority="high" />
     </picture>
 
@@ -23,17 +23,15 @@ import { href } from '@/lib/paths';
       <h1 class="contact__title" id="contact-title" data-reveal="lines">
         Let's talk ideas
       </h1>
-      <p class="contact__text" data-reveal="lines" data-reveal-delay="0.15">
+      <p class="contact__text" data-reveal="lines" data-reveal-delay="0.04">
         Tell me about a project, a role or a question about my code. Email reaches me fastest.
       </p>
-      <div data-reveal="fade" data-reveal-delay="0.25">
-        <AvatarButton href={links.email.href} hoverText="Say hello">
-          Send an Email
-        </AvatarButton>
+      <div data-reveal="fade" data-reveal-delay="0.07">
+        <AvatarButton href={links.email.href} label="Send an Email" hoverText="Say hello" />
       </div>
     </div>
 
-    <div class="contact__card contact__card--mail" data-reveal="fade" data-reveal-delay="0.3">
+    <div class="contact__card contact__card--mail" data-reveal="fade" data-reveal-delay="0.09">
       <div class="contact__paper">
         <p class="contact__card-label">E-mail</p>
         <div class="contact__mail">
@@ -47,7 +45,7 @@ import { href } from '@/lib/paths';
       </div>
     </div>
 
-    <div class="contact__card contact__card--social" data-reveal="fade" data-reveal-delay="0.4">
+    <div class="contact__card contact__card--social" data-reveal="fade" data-reveal-delay="0.11">
       <div class="contact__paper">
         <p class="contact__card-label">Socials</p>
         <ul>
@@ -139,6 +137,7 @@ import { href } from '@/lib/paths';
     font-size: var(--fs-small);
   }
   .contact__paper {
+    --color-focus: #242424;
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -193,8 +192,8 @@ import { href } from '@/lib/paths';
     justify-content: center;
   }
   .contact__card--social :global(.hover-link) {
+    --hover-target: 1.75rem;
     min-width: 7rem;
-    min-height: 28px;
   }
 
   .contact__mail {
@@ -253,56 +252,81 @@ import { href } from '@/lib/paths';
     }
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 1023px), (max-height: 640px) {
     .contact {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      gap: 55px;
-      padding: min(33svh, 280px) 0 100px;
+      align-content: center;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(1.25rem, 3vw, 2rem);
+      padding: clamp(6.5rem, 15svh, 9rem) var(--gutter) clamp(3rem, 7svh, 5rem);
     }
+
     .contact__backdrop img {
-      object-fit: contain;
-      object-position: bottom center;
+      object-position: center bottom;
     }
+
     .contact__centre {
+      grid-column: 1 / -1;
       transform: none;
-      margin-bottom: 0;
-      width: 100%;
+      width: min(100%, 34rem);
+      margin-bottom: 0.75rem;
     }
+
     .contact__title {
-      font-size: 48px;
-      line-height: 45px;
+      font-size: clamp(2.375rem, 9vw, 3.75rem);
+      line-height: 1.05;
+      text-wrap: balance;
     }
+
     .contact__text {
-      margin-top: 30px;
-      padding-inline: 30px;
-      font-size: 14px;
-      line-height: 18px;
-      min-height: 54px;
+      max-width: 38ch;
+      margin-top: 1.25rem;
+      font-size: 0.9375rem;
+      line-height: 1.45;
     }
+
     .contact__centre > div {
-      margin-top: 70px;
+      margin-top: 1.5rem;
     }
+
     .contact__card {
       position: relative;
       inset: auto;
-      width: 290px;
-      max-width: calc(100% - 32px);
+      align-self: start;
+      width: min(100%, 22rem);
       padding: 0 3px 3px;
-      font-size: 12px;
+      font-size: 0.8125rem;
     }
+
     .contact__paper {
       padding: 0;
     }
-    .contact__card-label {
-      height: 29px;
-    }
+
     .contact__mail {
       margin-top: 0;
+      min-height: 2.75rem;
     }
+
+    .contact__copy {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+
+    .contact__card--mail {
+      justify-self: end;
+    }
+
     .contact__card--social {
-      display: none;
+      justify-self: start;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .contact {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contact__card {
+      justify-self: center;
     }
   }
 </style>

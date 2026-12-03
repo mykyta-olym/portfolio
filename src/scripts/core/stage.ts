@@ -22,6 +22,10 @@ export function isStageReady(): boolean {
   return ready;
 }
 
+export function entranceTrigger(element: Element): Element {
+  return element.closest('[data-reveal-group]') ?? element;
+}
+
 /**
  * Everything on the first screen enters with the page, including content near its bottom edge.
  * Further down, an entrance waits until its element has scrolled a little into view.
@@ -34,9 +38,10 @@ export function entranceStart(element: Element, start = 'top 92%'): () => string
 export function playOnStage(element: Element, animation: gsap.core.Animation, start = 'top 92%'): Cleanup {
   let disposed = false;
   animation.pause();
+  const anchor = entranceTrigger(element);
   const trigger = ScrollTrigger.create({
-    trigger: element,
-    start: entranceStart(element, start),
+    trigger: anchor,
+    start: entranceStart(anchor, start),
     once: true,
     onEnter: () => {
       void whenStageReady().then(() => {

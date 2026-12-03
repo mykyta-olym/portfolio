@@ -6,22 +6,20 @@ import { href } from '@/lib/paths';
 ---
 
 <BaseLayout title="Page not found" pill="missing" description="This page does not exist.">
-  <section class="missing" aria-labelledby="missing-title">
+  <section class="missing" aria-labelledby="missing-title" data-reveal-group>
     <LogoMark size={44} class="missing__mark" data-reveal="fade" />
-    <p class="missing__code" data-reveal="fade" data-reveal-delay="0.05">
+    <p class="missing__code" data-reveal="fade" data-reveal-delay="0.03">
       404
     </p>
-    <h1 class="missing__title" id="missing-title" data-reveal="lines" data-reveal-delay="0.1">
+    <h1 class="missing__title" id="missing-title" data-reveal="lines" data-reveal-delay="0.05">
       This page does not exist
     </h1>
-    <p class="missing__text" data-reveal="fade" data-reveal-delay="0.25">
+    <p class="missing__text" data-reveal="fade" data-reveal-delay="0.08">
       The link may be old, or the address may have a typo.
     </p>
-    <div class="missing__actions" data-reveal="fade" data-reveal-delay="0.35">
-      <Button href={href()}>Back Home</Button>
-      <Button href={href('work/')} variant="dark">
-        See the Work
-      </Button>
+    <div class="missing__actions" data-reveal="fade" data-reveal-delay="0.1">
+      <Button href={href()} label="Back Home" />
+      <Button href={href('work/')} label="See the Work" variant="dark" />
     </div>
   </section>
 </BaseLayout>

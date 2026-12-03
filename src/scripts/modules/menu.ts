@@ -2,14 +2,15 @@
 // outer frame grows, so the header and the page behind it never jump or cross-fade.
 // Focus is kept inside while open; Escape, the close button and the backdrop all close it.
 import { gsap } from '@/scripts/core/gsap';
-import { reducedMotion, type Cleanup } from '@/scripts/core/motion';
+import { coarsePointer, entranceDuration, entranceEase, entranceTiming, reducedMotion, type Cleanup } from '@/scripts/core/motion';
 import { lockScroll } from '@/scripts/core/stage';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const CLOSED_FROM_BOTTOM = 'inset(100% 0% 0% 0%)';
 const OPEN = 'inset(0% 0% 0% 0%)';
-const PILL_COLOR = 'rgba(74, 74, 74, 0.38)';
+const PILL_COLOR = '#202020';
 const PANEL_COLOR = '#000000';
+const CLOSE_DURATION = 0.32;
 
 export function initMenu(root: HTMLElement): Cleanup {
   const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
@@ -32,6 +33,16 @@ export function initMenu(root: HTMLElement): Cleanup {
   let viewportWidth = window.innerWidth;
   let viewportHeight = window.innerHeight;
   const reduce = reducedMotion();
+  const closedInset = (): string => `${Math.max(0, dialog.offsetHeight - 52)}px`;
+
+  const playVideo = (): void => {
+    if (!video || coarsePointer() || !media?.offsetHeight) return;
+    if (video.preload === 'none') {
+      video.preload = 'auto';
+      video.load();
+    }
+    void video.play().catch(() => undefined);
+  };
 
   if (media) gsap.set(media, { clipPath: CLOSED_FROM_BOTTOM });
 
@@ -52,44 +63,40 @@ export function initMenu(root: HTMLElement): Cleanup {
     background.forEach((element) => (element.inert = true));
     surface.inert = true;
     unlock ??= lockScroll();
-    if (video && video.preload === 'none') {
-      video.preload = 'auto';
-      video.load();
-    }
-    if (!reduce) void video?.play().catch(() => undefined);
     if (starting) {
       gsap.set(backdrop, { opacity: 0 });
-      gsap.set(dialog, { height: 52, backgroundColor: PILL_COLOR });
+      gsap.set(dialog, { '--menu-clip-bottom': closedInset(), backgroundColor: PILL_COLOR });
       gsap.set(items, { y: 16, opacity: 0 });
       if (media) gsap.set(media, { clipPath: CLOSED_FROM_BOTTOM });
     }
     if (reduce) {
-      gsap.set(dialog, { clearProps: 'height', backgroundColor: PANEL_COLOR });
+      gsap.set(dialog, { '--menu-clip-bottom': '0px', backgroundColor: PANEL_COLOR });
       surface.inert = false;
       gsap.set(items, { opacity: 1, y: 0 });
       if (media) gsap.set(media, { clipPath: OPEN });
       gsap.set(backdrop, { opacity: 1 });
     } else {
       timeline = gsap
-        .timeline()
-        .to(backdrop, { opacity: 1, duration: 0.36, ease: 'power1.out' }, 0)
+        .timeline({
+          onComplete: () => {
+            surface.inert = false;
+            playVideo();
+          },
+        })
+        .to(backdrop, { opacity: 1, duration: entranceDuration, ease: entranceEase }, 0)
         .to(
           dialog,
           {
-            height: () => root.clientHeight - dialog.offsetTop,
+            '--menu-clip-bottom': '0px',
             backgroundColor: PANEL_COLOR,
-            duration: 0.52,
-            ease: 'power1.out',
-            onComplete: () => {
-              gsap.set(dialog, { clearProps: 'height' });
-              surface.inert = false;
-            },
+            duration: entranceDuration,
+            ease: entranceEase,
           },
           0,
         )
-        .to(links, { y: 0, opacity: 1, duration: 0.36, stagger: 0.04, ease: 'power1.out' }, 0.1)
-        .to(socials, { y: 0, opacity: 1, duration: 0.36, stagger: 0.04, ease: 'power1.out' }, 0.14);
-      if (media) timeline.to(media, { clipPath: OPEN, duration: 0.36, ease: 'power1.out' }, 0.18);
+        .to(links, { y: 0, opacity: 1, ...entranceTiming(0.055, links.length), force3D: false }, 0)
+        .to(socials, { y: 0, opacity: 1, ...entranceTiming(0.08, socials.length), force3D: false }, 0);
+      if (media) timeline.to(media, { clipPath: OPEN, ...entranceTiming(0.1) }, 0);
     }
     closeButton.focus({ preventScroll: true });
   };
@@ -99,12 +106,12 @@ export function initMenu(root: HTMLElement): Cleanup {
     setOpen(false);
     surface.inert = true;
     timeline?.kill();
+    video?.pause();
     const finish = (): void => {
       root.hidden = true;
       nav?.classList.remove('is-menu-active');
       background.forEach((element) => (element.inert = false));
-      video?.pause();
-      gsap.set(dialog, { clearProps: 'height,backgroundColor' });
+      gsap.set(dialog, { clearProps: '--menu-clip-bottom,backgroundColor' });
       if (media) gsap.set(media, { clipPath: CLOSED_FROM_BOTTOM });
       unlock?.();
       unlock = null;
@@ -114,8 +121,9 @@ export function initMenu(root: HTMLElement): Cleanup {
     else {
       timeline = gsap
         .timeline({ onComplete: finish })
-        .to(dialog, { height: 52, backgroundColor: PILL_COLOR, duration: 0.4, ease: 'power1.inOut' }, 0)
-        .to(backdrop, { opacity: 0, duration: 0.32, ease: 'power1.inOut' }, 0.08);
+        .to(dialog, { '--menu-clip-bottom': closedInset(), backgroundColor: PILL_COLOR, duration: CLOSE_DURATION, ease: entranceEase }, 0)
+        .to(items, { y: -8, opacity: 0, duration: CLOSE_DURATION, ease: entranceEase, force3D: false }, 0)
+        .to(backdrop, { opacity: 0, duration: CLOSE_DURATION, ease: entranceEase }, 0);
     }
   };
 

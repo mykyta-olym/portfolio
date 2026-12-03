@@ -11,11 +11,8 @@ test('fast scrolling down and back leaves every section in a consistent state', 
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(600);
   await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
-  // The showcase frame returns to full size once the scrub smoothing settles.
   const frame = page.locator('[data-showcase-frame]');
-  await expect
-    .poll(() => frame.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a), { timeout: 4000 })
-    .toBeGreaterThan(0.9995);
+  await expect.poll(() => frame.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).a)).toBeCloseTo(1, 3);
   expect(errors).toEqual([]);
 });
 

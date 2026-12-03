@@ -52,8 +52,8 @@ export function initBackToTop(button: HTMLElement): Cleanup {
     button.classList.add('is-returning');
     tween = gsap.to(window, {
       scrollTo: { y: 0, autoKill: true, onAutoKill: reset },
-      duration: gsap.utils.clamp(1.1, 1.9, window.scrollY / 7000),
-      ease: 'power3.inOut',
+      duration: gsap.utils.clamp(0.75, 1.25, window.scrollY / 8500),
+      ease: 'power2.inOut',
       onComplete: finish,
       onInterrupt: reset,
     });

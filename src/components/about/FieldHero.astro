@@ -28,7 +28,14 @@ const tiles = fieldTiles.map((image, index) => {
 });
 ---
 
-<section class="field" style={`--rows: ${rows}`} data-module="drag-field" data-cursor="Drag Me" aria-labelledby="about-title">
+<section
+  class="field"
+  style={`--rows: ${rows}`}
+  data-module="drag-field"
+  data-cursor="Drag Me"
+  data-reveal-group
+  aria-labelledby="about-title"
+>
   <ul class="field__tiles" aria-hidden="true">
     {tiles.map((tile) => (
       <li
@@ -44,15 +51,13 @@ const tiles = fieldTiles.map((image, index) => {
   </ul>
   <div class="field__title">
     <div class="field__heading" data-field-title>
-      <h1 id="about-title" data-reveal="lines">
-        Across the stack
-      </h1>
-      <p class="field__meta" data-reveal="fade" data-reveal-delay="0.2">
-        Kyiv / Košice
-      </p>
+      <div class="field__copy" data-field-copy>
+        <h1 id="about-title">Across the stack</h1>
+        <p class="field__meta">Kyiv / Košice</p>
+      </div>
     </div>
   </div>
-  <p class="field__hint" data-reveal="fade" data-reveal-delay="0.35">
+  <p class="field__hint" data-field-hint>
     Drag to explore
   </p>
 </section>
@@ -164,11 +169,14 @@ const tiles = fieldTiles.map((image, index) => {
   }
 
   .field__heading {
-    display: grid;
-    justify-items: center;
     text-shadow:
       0 1px 3px #000,
       0 2px 18px rgb(0 0 0 / 65%);
+  }
+
+  .field__copy {
+    display: grid;
+    justify-items: center;
   }
 
   .field__title h1 {
@@ -188,7 +196,6 @@ const tiles = fieldTiles.map((image, index) => {
     color: var(--color-text-muted);
   }
 
-  /* Centred without a transform, which the shared entrance animates and then clears. */
   .field__hint {
     position: absolute;
     left: 0;
@@ -201,6 +208,11 @@ const tiles = fieldTiles.map((image, index) => {
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--color-text-dim);
+    opacity: 0;
+  }
+
+  .field[data-field-state='ready'] .field__hint {
+    opacity: 1;
   }
 
   @media (max-width: 1024px) {

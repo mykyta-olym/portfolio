@@ -1,26 +1,21 @@
 ---
 import { Image } from 'astro:assets';
 import avatar from '@/assets/profile/avatar.jpg';
+import HoverLink from './HoverLink.astro';
 
 interface Props {
   href: string;
+  label: string;
   class?: string;
   hoverText?: string;
 }
 
-const { href, class: className, hoverText = 'Hire me' } = Astro.props;
+const { href, label, class: className, hoverText = 'Hire me' } = Astro.props;
 ---
 
 <a class:list={['avatar-button', className]} href={href}>
   <Image src={avatar} alt="" width={64} height={64} class="avatar-button__image" loading="eager" />
-  <span class="avatar-button__labels" data-hover-text={hoverText}>
-    <span class="avatar-button__label">
-      <slot />
-    </span>
-    <span class="avatar-button__next" aria-hidden="true">
-      {hoverText}
-    </span>
-  </span>
+  <HoverLink as="span" label={label} hoverText={hoverText} />
 </a>
 
 <style>
@@ -39,8 +34,7 @@ const { href, class: className, hoverText = 'Hire me' } = Astro.props;
     transition: background-color var(--duration-hover) var(--ease-hover);
   }
 
-  .avatar-button:hover,
-  .avatar-button:focus-visible {
+  .avatar-button:is(:hover, :focus-visible) {
     background: #fff;
   }
 
@@ -52,54 +46,18 @@ const { href, class: className, hoverText = 'Hire me' } = Astro.props;
     filter: grayscale(1);
     transition:
       filter var(--duration-hover) var(--ease-hover),
-      clip-path var(--duration-hover) var(--ease-hover);
-    clip-path: inset(0 round 2px);
+      border-radius var(--duration-hover) var(--ease-hover);
   }
 
-  .avatar-button:is(:hover, :focus-visible) :global(.avatar-button__image) {
+  .avatar-button:focus-visible :global(.avatar-button__image) {
     filter: grayscale(0);
-    clip-path: inset(0 round 18px);
-  }
-  .avatar-button__labels {
-    position: relative;
-    display: grid;
-    overflow: hidden;
-    line-height: 1.6;
-  }
-  .avatar-button__labels::after {
-    content: attr(data-hover-text);
-    grid-area: 1 / 1;
-    visibility: hidden;
-  }
-  .avatar-button__label {
-    grid-area: 1 / 1;
-  }
-  .avatar-button__next {
-    position: absolute;
-    inset: 0;
-    transform: translateY(100%);
-  }
-  .avatar-button__label,
-  .avatar-button__next {
-    transition: transform var(--duration-hover) var(--ease-hover);
-  }
-  .avatar-button:is(:hover, :focus-visible) .avatar-button__label {
-    transform: translateY(-100%);
-  }
-  .avatar-button:is(:hover, :focus-visible) .avatar-button__next {
-    transform: translateY(0);
+    border-radius: 50%;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .avatar-button,
-    .avatar-button__label,
-    .avatar-button__next,
-    .avatar-button :global(.avatar-button__image) {
-      transition: none;
-    }
-    .avatar-button:hover,
-    .avatar-button:focus-visible {
-      transform: none;
+  @media (hover: hover) and (pointer: fine) {
+    .avatar-button:hover :global(.avatar-button__image) {
+      filter: grayscale(0);
+      border-radius: 50%;
     }
   }
 </style>

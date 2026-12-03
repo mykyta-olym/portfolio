@@ -1,7 +1,7 @@
 import { SplitText } from 'gsap/SplitText';
 import { gsap } from '@/scripts/core/gsap';
-import { fontsReady, reducedMotion, type Cleanup } from '@/scripts/core/motion';
-import { playOnStage, whenStageReady } from '@/scripts/core/stage';
+import { entranceTiming, fontsReady, reducedMotion, type Cleanup } from '@/scripts/core/motion';
+import { entranceTrigger, playOnStage, whenStageReady } from '@/scripts/core/stage';
 
 gsap.registerPlugin(SplitText);
 
@@ -43,17 +43,18 @@ export async function initScrollRise(scope: ParentNode = document): Promise<Clea
               stop?.();
               if (played) return gsap.set(self.lines, { yPercent: 0, opacity: 1 });
               gsap.set(self.lines, { yPercent: 115, opacity: 0 });
-              const timeline = gsap
-                .timeline({
-                  paused: true,
-                  onStart: () => {
-                    played = true;
-                  },
-                })
-                .to(self.lines, { yPercent: 0, duration: 0.78, stagger: 0.06, ease: 'power1.out' })
-                .to(self.lines, { opacity: 1, duration: 0.5, stagger: 0.06, ease: 'power1.out' }, 0);
-              stop = playOnStage(paragraph, timeline, 'top 90%');
-              return timeline;
+              const tween = gsap.to(self.lines, {
+                yPercent: 0,
+                opacity: 1,
+                ...entranceTiming(0, self.lines.length),
+                force3D: false,
+                paused: true,
+                onStart: () => {
+                  played = true;
+                },
+              });
+              stop = playOnStage(paragraph, tween, entranceTrigger(paragraph) === paragraph ? 'top 90%' : 'top 92%');
+              return tween;
             },
           });
         });
@@ -64,6 +65,7 @@ export async function initScrollRise(scope: ParentNode = document): Promise<Clea
         };
       }
       const splits = groups.map((group) => {
+        const anchor = entranceTrigger(group);
         const paragraphs = [...group.querySelectorAll<HTMLElement>('p')];
         return SplitText.create(paragraphs.length ? paragraphs : group, {
           ...splitOptions,
@@ -71,29 +73,27 @@ export async function initScrollRise(scope: ParentNode = document): Promise<Clea
             // Initialize every row together; staggered tweens otherwise leave future rows visible.
             gsap.set(self.lines, { yPercent: 115, opacity: 0 });
             group.classList.add('is-split');
-            const stagger = self.lines.length > 1 ? 0.32 / (self.lines.length - 1) : 0;
-            const timeline = gsap
-              .timeline({
-                scrollTrigger: {
-                  trigger: group,
-                  start: 'top 85%',
-                  end: 'top 30%',
-                  scrub: 0.12,
-                  invalidateOnRefresh: true,
-                },
-              })
-              .to(self.lines, {
-                yPercent: 0,
-                duration: 0.68,
-                stagger,
-                ease: 'none',
-              })
-              .to(self.lines, { opacity: 1, duration: 0.45, stagger, ease: 'none' }, 0);
-            timeline.scrollTrigger?.disable(false);
-            void whenStageReady().then(() => {
-              if (!disposed && timeline.parent) timeline.scrollTrigger?.enable();
+            const stagger = self.lines.length > 1 ? 0.25 / (self.lines.length - 1) : 0;
+            const tween = gsap.to(self.lines, {
+              yPercent: 0,
+              opacity: 1,
+              duration: (index: number) => 1 - index * stagger,
+              stagger,
+              ease: 'none',
+              force3D: false,
+              scrollTrigger: {
+                trigger: anchor,
+                start: anchor === group ? 'top 85%' : 'top 92%',
+                end: 'top 30%',
+                scrub: true,
+                invalidateOnRefresh: true,
+              },
             });
-            return timeline;
+            tween.scrollTrigger?.disable(false);
+            void whenStageReady().then(() => {
+              if (!disposed && tween.parent) tween.scrollTrigger?.enable();
+            });
+            return tween;
           },
         });
       });

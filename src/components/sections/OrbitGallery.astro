@@ -2,9 +2,10 @@
 import { Image } from 'astro:assets';
 import { galleryCards } from '@/data/disciplines';
 import Icon from '@/components/ui/Icon.astro';
+import { entranceDuration } from '@/scripts/core/motion';
 ---
 
-<section class="orbit" data-module="orbit-gallery" aria-labelledby="orbit-title">
+<section class="orbit" data-module="orbit-gallery" aria-labelledby="orbit-title" style={`--card-duration: ${entranceDuration}s`}>
   <div class="orbit__stage">
     <div class="orbit__heading" data-orbit-heading>
       <h2 class="orbit__title" id="orbit-title">
@@ -97,7 +98,7 @@ import Icon from '@/components/ui/Icon.astro';
 
   /* GSAP owns the entrance; CSS fades the heading only while reading a card. */
   .orbit:global(.is-interactive) .orbit__heading {
-    transition: opacity 0.3s var(--ease-hover);
+    transition: opacity var(--card-duration) var(--ease-entrance);
   }
 
   .orbit__title {
@@ -137,13 +138,15 @@ import Icon from '@/components/ui/Icon.astro';
     place-items: center;
     perspective: 1000px;
     pointer-events: none;
-    transition: opacity 0.3s var(--ease-hover);
+    transition: opacity var(--card-duration) var(--ease-entrance);
   }
 
   .orbit__card {
     display: block;
-    width: min(240px, 20vw, 28vh);
-    aspect-ratio: 1.5;
+    --card-width: min(240px, 20vw, 28vh);
+    --card-ratio: 1.5;
+    width: var(--card-width);
+    height: calc(var(--card-width) / var(--card-ratio));
     border-radius: 5px;
     overflow: visible;
     background: transparent;
@@ -151,7 +154,9 @@ import Icon from '@/components/ui/Icon.astro';
     transform-style: flat;
     transform: translate(calc(var(--dx) * var(--ring-radius)), calc(var(--dy) * var(--ring-radius)));
     will-change: transform;
-    transition: width 0.5s var(--ease-hover);
+    transition:
+      width var(--card-duration) var(--ease-entrance),
+      height var(--card-duration) var(--ease-entrance);
     -webkit-tap-highlight-color: transparent;
     --open-width: min(300px, 72vw);
   }
@@ -166,8 +171,8 @@ import Icon from '@/components/ui/Icon.astro';
     opacity: 1 !important;
   }
   .orbit__card[aria-expanded='true'] {
-    width: var(--open-width);
-    aspect-ratio: 1.1;
+    --card-width: var(--open-width);
+    --card-ratio: 1.1;
   }
   .orbit__card[aria-expanded='true'] .orbit__back {
     padding: 1.25rem;
@@ -184,7 +189,7 @@ import Icon from '@/components/ui/Icon.astro';
     width: 100%;
     height: 100%;
     transform-style: preserve-3d;
-    transition: transform 0.5s var(--ease-hover);
+    transition: transform var(--card-duration) var(--ease-entrance);
   }
   .orbit__face {
     position: absolute;
@@ -308,8 +313,8 @@ import Icon from '@/components/ui/Icon.astro';
       --ring-radius: 124px;
     }
     .orbit__card {
-      width: min(104px, 26vw);
-      aspect-ratio: 1.25;
+      --card-width: min(104px, 26vw);
+      --card-ratio: 1.25;
     }
     .orbit__back {
       padding: 0.65rem;
@@ -366,8 +371,8 @@ import Icon from '@/components/ui/Icon.astro';
       inset: 5rem 0 0;
     }
     .orbit__card {
-      width: 90px;
-      aspect-ratio: 1.5;
+      --card-width: 90px;
+      --card-ratio: 1.5;
     }
     .orbit__heading {
       max-width: 115px;
@@ -405,8 +410,17 @@ import Icon from '@/components/ui/Icon.astro';
     }
     .orbit__face {
       transition:
-        opacity var(--duration-hover) var(--ease-hover),
-        visibility var(--duration-hover) var(--ease-hover);
+        opacity var(--card-duration) var(--ease-entrance),
+        visibility 0s var(--card-duration);
+    }
+
+    .orbit__front,
+    .orbit__card[aria-expanded='true'] .orbit__back {
+      transition-delay: 0s;
+    }
+
+    .orbit__card[aria-expanded='true'] .orbit__front {
+      transition-delay: 0s, var(--card-duration);
     }
     /* The explanation is laid out once at the opened size and the card opens over it like a
        window, so no line reflows while the card grows. */
@@ -438,7 +452,7 @@ import Icon from '@/components/ui/Icon.astro';
     }
     .orbit__back > * {
       opacity: 0;
-      transition: opacity var(--duration-hover) var(--ease-hover);
+      transition: opacity calc(var(--card-duration) * 0.55) var(--ease-entrance);
     }
     .orbit__card[aria-expanded='true'] .orbit__back {
       opacity: 1;
@@ -448,13 +462,15 @@ import Icon from '@/components/ui/Icon.astro';
        Closing fades both out at once. */
     .orbit__card[aria-expanded='true'] .orbit__back > * {
       opacity: 1;
-      transition-delay: 0.3s;
+      transition-delay: calc(var(--card-duration) * 0.45);
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .orbit__flip,
     .orbit__card,
     .orbit__slot,
+    .orbit__face,
+    .orbit__back > *,
     .orbit__heading {
       transition: none;
     }

@@ -3,124 +3,152 @@ import { Image } from 'astro:assets';
 import showcase from '@/assets/renders/showcase.webp';
 ---
 
-<section class="showcase" data-module="showcase" aria-labelledby="showcase-title">
+<section class="showcase" id="showcase" data-module="showcase" aria-labelledby="showcase-title">
   <div class="showcase__wrapper">
+    <div class="showcase__caption" data-showcase-caption>
+      <div class="showcase__content" data-showcase-content>
+        <h2 class="showcase__title" id="showcase-title">
+          Design. Build. Measure.
+        </h2>
+        <p class="showcase__text">I design the system, build it in small tested parts, and measure it before I write about it.</p>
+      </div>
+    </div>
     <div class="showcase__frame" data-showcase-frame>
       <Image
         src={showcase}
         alt="A laptop on dark basalt shows Mykyta Olym's portrait and software developer portfolio."
-        widths={[960, 1600, 2400]}
-        sizes="100vw"
+        widths={[480, 960, 1600, 2400]}
+        sizes="(max-width: 1023px) 88vw, 100vw"
         class="showcase__image"
         loading="lazy"
       />
-      <div class="showcase__content">
-        <h2 class="showcase__title" id="showcase-title" data-showcase-content>
-          Design. Build. Measure.
-        </h2>
-        <p class="showcase__text" data-showcase-content>
-          I design the system, build it in small tested parts, and measure it before I write about it.
-        </p>
-      </div>
     </div>
   </div>
 </section>
 
 <style>
-  /* Desktop: the frame sticks for one viewport of scrolling while it shrinks.
-     Sticky positioning keeps the layout still, so the pin causes no layout shift. */
   .showcase {
     position: relative;
-    height: 200vh;
+    scroll-margin-block-start: calc(var(--nav-top) + 3.25rem);
     background: var(--color-surface);
   }
 
   .showcase__wrapper {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow: hidden;
+    display: grid;
+    gap: clamp(1.5rem, 4vw, 3.25rem);
+    padding: clamp(3rem, 7vw, 6rem) var(--gutter);
   }
 
   .showcase__frame {
-    position: relative;
     width: 100%;
-    height: 100%;
-    overflow: hidden;
+    overflow: clip;
+    aspect-ratio: 16 / 9;
+    border-radius: 4px;
     background: #020101;
-    transform-origin: 50% 50%;
-    will-change: transform;
   }
 
   .showcase__frame :global(.showcase__image) {
-    position: absolute;
-    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: 55% 60%;
   }
 
   .showcase__content {
-    position: relative;
     display: grid;
     justify-items: center;
-    padding: clamp(4rem, 9vh, 6rem) 10.4vw 0;
+    gap: 0.875rem;
     text-align: center;
   }
 
   .showcase__title {
-    font-size: var(--fs-banner);
+    font-size: clamp(1.875rem, 6vw, 4.3125rem);
     font-weight: 300;
-    line-height: 1.12;
-    letter-spacing: -0.015em;
-    color: var(--color-white);
+    line-height: 1.1;
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
   }
 
   .showcase__text {
-    max-width: 40rem;
-    margin-top: 1.2rem;
+    max-width: 42ch;
     font-size: var(--fs-banner-sub);
     font-weight: 300;
     line-height: 1.4;
     color: #dadada;
+    text-wrap: pretty;
   }
 
-  :global(.js) .showcase:not(:global(.is-static)) [data-showcase-content] {
-    opacity: 0;
+  .showcase:global(.is-pinned) {
+    height: 166svh;
   }
 
-  .showcase:global(.is-static) {
-    height: auto;
+  .showcase:global(.is-pinned) .showcase__wrapper {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+    padding: 0;
   }
 
-  .showcase:global(.is-static) .showcase__frame {
-    transform: scale(0.8);
-    border-radius: 4px;
+  .showcase:global(.is-pinned) .showcase__frame {
+    position: absolute;
+    inset: 0;
+    height: 100%;
   }
 
-  @media (max-width: 767px), (max-height: 640px) {
-    .showcase {
-      height: 145svh;
-    }
-    .showcase__wrapper {
-      height: 100svh;
-    }
-    .showcase__content {
-      padding-top: 5.5rem;
-    }
-    .showcase:global(.is-static) {
-      height: auto;
+  .showcase:global(.is-pinned) .showcase__frame :global(.showcase__image) {
+    object-position: 55% 20%;
+  }
+
+  .showcase:global(.is-pinned) .showcase__caption {
+    position: absolute;
+    z-index: 1;
+    inset: clamp(1.625rem, 3.8svh, 2.25rem) var(--gutter) auto;
+  }
+
+  .showcase:global(.is-pinned) .showcase__content {
+    gap: 0.625rem;
+  }
+
+  .showcase:global(.is-pinned) .showcase__title {
+    font-size: clamp(2.25rem, min(4.5vw, 6.25svh), 4.3125rem);
+    line-height: 1.06;
+  }
+
+  .showcase:global(.is-pinned) .showcase__text {
+    max-width: min(48ch, calc(74vw - 4rem));
+    font-size: clamp(1rem, 1.4vw, 1.25rem);
+    line-height: 1.35;
+  }
+
+  @media (min-width: 1200px) and (max-height: 940px) {
+    .showcase:global(.is-pinned) .showcase__text {
+      max-width: min(76ch, calc(74vw - 4rem));
     }
   }
-  @media (max-width: 767px) {
-    .showcase__frame :global(.showcase__image) {
-      /* Keep the complete laptop screen inside the portrait frame. Only the empty
-         sides of the landscape artwork extend beyond it. */
-      inset: 15% auto 0 -45%;
-      width: 160%;
-      max-width: none;
-      height: 85%;
-      object-fit: contain;
+
+  @media (max-height: 740px) {
+    .showcase:global(.is-pinned) .showcase__content {
+      gap: 0.5rem;
+    }
+
+    .showcase:global(.is-pinned) .showcase__text {
+      max-width: min(72ch, calc(74vw - 4rem));
+      font-size: clamp(0.9375rem, 1.48vw, 1.0625rem);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .showcase__frame {
+      aspect-ratio: 4 / 3;
+    }
+  }
+
+  @media (min-aspect-ratio: 16 / 5) {
+    .showcase:global(.is-pinned) .showcase__frame :global(.showcase__image) {
+      width: auto;
+      margin-inline: auto;
+      mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
     }
   }
 </style>

@@ -74,8 +74,9 @@
   --duration-fast: 0.25s;
   --duration-base: 0.4s;
   --duration-slow: 0.8s;
-  --ease-hover: ease-in-out;
-  --duration-hover: 0.24s;
+  --ease-entrance: cubic-bezier(0.33333, 0.57333, 0.66667, 0.90667);
+  --ease-hover: cubic-bezier(0.28, 0.48, 0.58, 0.9);
+  --duration-hover: 0.22s;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,8 +7,8 @@ import { featuredProjects } from '@/data/projects';
 import { href } from '@/lib/paths';
 ---
 
-<section class="work" aria-labelledby="work-title">
-  <div class="work__intro">
+<section class="work" id="selected-work" aria-labelledby="work-title">
+  <div class="work__intro" data-reveal-group>
     <SectionLabel text="Selected work" class="work__label" />
     <h2 class="visually-hidden" id="work-title">
       Selected work
@@ -20,19 +20,18 @@ import { href } from '@/lib/paths';
   </div>
   <div class="work__rows">
     {featuredProjects.map((project) => (
-      <ProjectRow project={project} />
+      <ProjectRow project={project} featured />
     ))}
   </div>
   <div class="work__more" data-reveal="fade">
-    <Button href={href('work/')} variant="dark" hoverText="Explore">
-      All Projects
-    </Button>
+    <Button href={href('work/')} label="All Projects" variant="dark" hoverText="Explore" />
   </div>
 </section>
 
 <style>
   .work {
     position: relative;
+    scroll-margin-block-start: calc(var(--nav-top) + 3.25rem);
     background: var(--color-surface);
     padding-top: clamp(4.5rem, 9.8vw, 9.5rem);
   }

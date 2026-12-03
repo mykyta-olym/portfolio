@@ -1,6 +1,5 @@
 ---
 import LogoMark from './LogoMark.astro';
-import Icon from '@/components/ui/Icon.astro';
 import HoverLink from '@/components/ui/HoverLink.astro';
 import { primaryNavigation } from '@/data/navigation';
 import { profile } from '@/data/profile';
@@ -30,16 +29,15 @@ const current = Astro.url.pathname;
         <ul>
           {primaryNavigation.map((item) => (
             <li data-menu-item>
-              <a class="menu__link" href={href(item.path)} aria-current={isCurrent(current, item.path) ? 'page' : undefined}>
-                <HoverLink
-                  as="span"
-                  align="end"
-                  href={href(item.path)}
-                  label={item.label}
-                  hoverText={item.path === 'contact/' ? 'Hire me' : item.path === 'about/' ? 'Meet' : 'View'}
-                />
-                <Icon name="arrow-up-right" size={18} class="menu__arrow" />
-              </a>
+              <HoverLink
+                class="menu__link"
+                align="end"
+                arrowSize={24}
+                href={href(item.path)}
+                label={item.label}
+                hoverText={item.path === 'contact/' ? 'Hire me' : item.path === 'about/' ? 'Meet' : 'View'}
+                aria-current={isCurrent(current, item.path) ? 'page' : undefined}
+              />
             </li>
           ))}
         </ul>
@@ -78,6 +76,12 @@ const current = Astro.url.pathname;
 </div>
 
 <style>
+  @property --menu-clip-bottom {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+  }
+
   .menu {
     position: fixed;
     inset: 0;
@@ -87,9 +91,7 @@ const current = Astro.url.pathname;
   .menu__backdrop {
     position: absolute;
     inset: 0;
-    background: rgb(0 0 0 / 48%);
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
+    background: rgb(0 0 0 / 72%);
   }
 
   .menu__panel {
@@ -104,9 +106,8 @@ const current = Astro.url.pathname;
     min-height: 52px;
     background: #000;
     border: 1px solid transparent;
-    -webkit-backdrop-filter: blur(18px) brightness(0.4);
-    backdrop-filter: blur(18px) brightness(0.4);
     border-radius: var(--radius-pill);
+    clip-path: inset(0 0 var(--menu-clip-bottom, 0px) round var(--radius-pill));
     overflow: hidden;
   }
 
@@ -188,25 +189,16 @@ const current = Astro.url.pathname;
   }
 
   .menu__link {
+    --hover-gap: 0.5rem;
+    --hover-target: 1.2em;
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
     font-size: var(--fs-menu);
     font-weight: 400;
     letter-spacing: -0.01em;
-    line-height: 30px;
-    min-height: 38px;
+    line-height: 1.05;
     color: var(--color-white);
     transition: opacity var(--duration-fast) ease;
   }
-  .menu__link :global(.hover-link) {
-    min-height: 1.2em;
-  }
-  .menu__link :global(.hover-link__inner) {
-    min-height: 1.2em;
-  }
-
   .menu__link::after {
     content: '';
     position: absolute;
@@ -230,16 +222,6 @@ const current = Astro.url.pathname;
     opacity: 0.85;
   }
 
-  .menu__link :global(.menu__arrow) {
-    width: 30px;
-    height: 30px;
-    transition: transform var(--duration-hover) var(--ease-hover);
-  }
-
-  .menu__link:hover :global(.menu__arrow) {
-    transform: translate(2px, -2px);
-  }
-
   .menu__foot {
     margin-top: auto;
     padding: 24px 44px min(12vh, 128px);
@@ -257,7 +239,6 @@ const current = Astro.url.pathname;
   .menu__social a {
     display: inline-flex;
     align-items: center;
-    min-height: 1.5rem;
   }
 
   .menu__social a:hover {
@@ -306,7 +287,6 @@ const current = Astro.url.pathname;
       gap: 6px;
     }
     .menu__link {
-      line-height: 40px;
       letter-spacing: -0.5px;
     }
     .menu__foot {
