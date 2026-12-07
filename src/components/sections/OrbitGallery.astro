@@ -16,46 +16,48 @@ import { entranceDuration } from '@/scripts/core/motion';
         <span class="orbit__touch-hint">Six steps // Select to read</span>
       </p>
     </div>
-    <ul class="orbit__ring" data-orbit-ring>
-      {galleryCards.map((card, index) => {
-        const angle = (index * Math.PI * 2) / galleryCards.length - Math.PI / 4;
-        return (
-          <li
-            class="orbit__slot"
-            style={`--dx:${Math.cos(angle)};--dy:${Math.sin(angle)};--angle:${(angle * 180) / Math.PI + 90}deg;z-index:${index + 1}`}
-          >
-            <button class="orbit__card" type="button" data-orbit-card aria-expanded="false" aria-label={`${card.title}: ${card.text}`}>
-              <span class="orbit__flip">
-                <span class="orbit__face orbit__front" aria-hidden="true">
-                  <Image
-                    src={card.image}
-                    alt=""
-                    widths={[240, 420]}
-                    sizes="(min-width: 768px) 240px, 110px"
-                    class="orbit__image"
-                    style={`object-position: ${card.position ?? '50% 50%'}`}
-                    loading="lazy"
-                  />
-                  <span class="orbit__caption">
-                    <span>{String(index + 1).padStart(2, '0')}</span>
-                    {card.title}
-                    <Icon name="arrow-up-right" size={14} />
+    <div class="orbit__tilt" data-orbit-tilt>
+      <ul class="orbit__ring" data-orbit-ring>
+        {galleryCards.map((card, index) => {
+          const angle = (index * Math.PI * 2) / galleryCards.length - Math.PI / 4;
+          return (
+            <li
+              class="orbit__slot"
+              style={`--dx:${Math.cos(angle)};--dy:${Math.sin(angle)};--angle:${(angle * 180) / Math.PI + 90}deg;z-index:${index + 1}`}
+            >
+              <button class="orbit__card" type="button" data-orbit-card aria-expanded="false" aria-label={`${card.title}: ${card.text}`}>
+                <span class="orbit__flip">
+                  <span class="orbit__face orbit__front" aria-hidden="true">
+                    <Image
+                      src={card.image}
+                      alt=""
+                      widths={[240, 420]}
+                      sizes="(min-width: 768px) 240px, 160px"
+                      class="orbit__image"
+                      style={`object-position: ${card.position ?? '50% 50%'}`}
+                      loading="lazy"
+                    />
+                    <span class="orbit__caption">
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                      {card.title}
+                      <Icon name="arrow-up-right" size={14} />
+                    </span>
+                  </span>
+                  <span class="orbit__face orbit__back" aria-hidden="true">
+                    <span class="orbit__number">
+                      {String(index + 1).padStart(2, '0')} / {card.title}
+                      <Icon name="close" size={12} />
+                    </span>
+                    <span class="orbit__explanation">{card.text}</span>
+                    <span class="orbit__source">{card.source}</span>
                   </span>
                 </span>
-                <span class="orbit__face orbit__back" aria-hidden="true">
-                  <span class="orbit__number">
-                    {String(index + 1).padStart(2, '0')} / {card.title}
-                    <Icon name="close" size={12} />
-                  </span>
-                  <span class="orbit__explanation">{card.text}</span>
-                  <span class="orbit__source">{card.source}</span>
-                </span>
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
     <noscript>
       <ol class="orbit__plain">
         {galleryCards.map((card) => (
@@ -120,6 +122,13 @@ import { entranceDuration } from '@/scripts/core/motion';
 
   .orbit__touch-hint {
     display: none;
+  }
+
+  /* A phone tilts the whole ring back like a wheel seen from below; the ring spins inside it. */
+  .orbit__tilt {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
   }
 
   .orbit__ring {
@@ -312,9 +321,10 @@ import { entranceDuration } from '@/scripts/core/motion';
       height: 100svh;
       --ring-radius: 124px;
     }
+    /* Large cards on a ring wider than the screen, cut by its edges. */
     .orbit__card {
-      --card-width: min(104px, 26vw);
-      --card-ratio: 1.25;
+      --card-width: min(160px, 40vw);
+      --card-ratio: 1.5;
     }
     .orbit__back {
       padding: 0.65rem;
@@ -327,13 +337,9 @@ import { entranceDuration } from '@/scripts/core/motion';
       font-size: 11px;
     }
     .orbit__caption {
-      padding: 0.5rem;
-      font-size: 11px;
-      gap: 0.3rem;
-    }
-    .orbit__caption > :first-child,
-    .orbit__caption :global(svg) {
-      display: none;
+      padding: 0.5rem 0.6rem;
+      font-size: 13px;
+      gap: 0.4rem;
     }
     .orbit__heading {
       max-width: 115px;

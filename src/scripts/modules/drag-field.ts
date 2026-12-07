@@ -145,7 +145,8 @@ export function initDragField(field: HTMLElement): Cleanup {
       return image && image.width ? image.height / image.width : 0.75;
     };
     if (width < 768 && height > width) {
-      layoutCompact(width / height, ratio);
+      // The caption plus breathing room above and below it, as a share of the view height.
+      layoutCompact(width / height, ratio, ((copy?.offsetHeight ?? 0) + 72) / height);
       return;
     }
     const planeW = width <= 1024 ? 135 : 200;
@@ -163,23 +164,28 @@ export function initDragField(field: HTMLElement): Cleanup {
   };
   /* A portrait phone: the desktop grid left four small photographs in a mostly black screen.
      Here every photograph appears twice, in two columns that stop just short of the screen
-     edges, each column stacked by the photographs' own heights, the right one half a row lower
-     with its copies half a column apart. The grid is wider and taller than the view plus one
-     tile, so a photograph only wraps around out of sight. */
-  const layoutCompact = (aspect: number, ratio: (i: number) => number): void => {
+     edges, each column stacked by the photographs' own heights. A phone drags the field only
+     sideways, so the photographs never move up or down: both columns leave the same clear
+     band across the middle, where the caption sits, and the photographs slide past it without
+     crossing the text. The grid is wider and taller than the view plus one tile, so a
+     photograph only wraps around out of sight. */
+  const layoutCompact = (aspect: number, ratio: (i: number) => number, bandShare: number): void => {
     const count = images.length;
     const viewH = 2 * 500 * Math.tan((camera.fov * Math.PI) / 360);
     const viewW = viewH * aspect;
     const tileW = viewW * 0.31;
     const planeW = tileW / 0.6;
     const cellW = viewW * 0.665;
+    const band = viewH * bandShare;
     const heights = images.map((_, i) => tileW * ratio(i));
     const total = heights.reduce((sum, h) => sum + h, 0);
-    const gap = Math.max(tileW * 0.16, (viewH + Math.max(...heights) - total) / count + 2);
+    const gap = Math.max(tileW * 0.16, (viewH + Math.max(...heights) - total - band) / Math.max(1, count - 1) + 2);
     gridW = 2 * cellW;
-    gridH = total + gap * count;
+    gridH = total + gap * (count - 1) + band;
     [0, 1].forEach((column) => {
-      let y = column * (gridH / count / 2);
+      // wrap() centres the grid on the view, so gridH / 2 is the middle of the screen. Each
+      // column starts just above the band and comes back round to just below it.
+      let y = gridH / 2 + band / 2;
       for (let row = 0; row < count; row += 1) {
         const photo = (row + column * (count / 2)) % count;
         const index = column * count + photo;
