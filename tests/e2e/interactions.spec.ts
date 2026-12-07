@@ -334,6 +334,28 @@ test('the about field moves when dragged', async ({ page, isMobile }) => {
   expect(await titleX()).toBeLessThan(-30);
 });
 
+test('a vertical swipe scrolls the page and moves the about field with it', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch swipes are a phone interaction');
+  await page.goto('about/');
+  await waitForStage(page);
+  await expect(page.locator('.field')).toHaveAttribute('data-field-state', 'ready');
+  await expect(page.locator('.field__hint')).toHaveCSS('opacity', '1');
+  const title = page.locator('[data-field-title]');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 650 }] });
+  for (let step = 1; step <= 12; step += 1) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 650 - step * 15 }] });
+    await page.waitForTimeout(30);
+  }
+  // The heading follows the photographs up, on top of the native scroll.
+  expect(await title.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)).toBeLessThan(-20);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+  await expect(page.locator('.field')).toHaveClass(/has-dragged/);
+  await expect(page.locator('.field__hint')).toHaveCSS('opacity', '0');
+  await cdp.detach();
+});
+
 test('typing, pauses and backspacing keep one cursor in the navigation', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('./');

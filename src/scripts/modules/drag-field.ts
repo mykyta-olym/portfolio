@@ -77,7 +77,7 @@ export function initDragField(field: HTMLElement): Cleanup {
   const scene = new Scene();
   const camera = new PerspectiveCamera(50, 1, 0.1, 1500);
   camera.position.z = 500;
-  // CSS keeps the heading above the image layer so a dragged photograph cannot erase it.
+  // The photographs pass over the heading while the field moves, as in the reference.
   field.append(canvas);
   const planes: Mesh<PlaneGeometry, MeshBasicMaterial>[] = [];
   const base: { x: number; y: number }[] = [];
@@ -94,6 +94,10 @@ export function initDragField(field: HTMLElement): Cleanup {
     frame = 0,
     previous = 0;
   let dragging = false;
+  // A vertical swipe on a phone scrolls the page and moves the field with it.
+  let swiping = false;
+  let interactive = false;
+  const glide = { y: 0 };
   let targetX = 0,
     targetY = 0,
     offsetX = 0,
@@ -166,10 +170,9 @@ export function initDragField(field: HTMLElement): Cleanup {
      of the screen wide each, with plenty of black between them and between the photographs.
      The grid has four columns of four photographs. The two columns on screen at rest show
      all eight photographs once; the copies sit two columns away, so a photograph never
-     appears twice on the screen while the field is dragged. A phone drags the field only
-     sideways, so the photographs never move up or down: every column leaves a clear band
-     across the middle, where the caption sits, each with its photographs at a slightly
-     different height around it. */
+     appears twice on the screen while the field is dragged. At rest every column leaves a
+     clear band across the middle, where the caption sits, each with its photographs at a
+     slightly different height around it. */
   const layoutCompact = (aspect: number, ratio: (i: number) => number, bandShare: number): void => {
     const count = images.length;
     const half = Math.ceil(count / 2);
@@ -195,9 +198,14 @@ export function initDragField(field: HTMLElement): Cleanup {
       [...Array(half).keys()].reduce((sum, row) => sum + tileW * ratio(photoAt(column, row)), 0),
     );
     const minGap = viewH * 0.09;
+    const tallest = Math.max(...images.map((_, i) => tileW * ratio(i)));
     gridW = columns * cellW;
-    // Taller than the view, so the photograph that wraps around is always out of sight.
-    gridH = Math.max(viewH * 1.12, ...totals.map((total, column) => total + band + (bandExtra[column] ?? 0) + (half - 1) * minGap));
+    // A column is taller than the view by its tallest photograph, so the photograph that wraps
+    // round from one edge to the other while the field is swiped is always out of sight.
+    gridH = Math.max(
+      viewH + tallest + minGap,
+      ...totals.map((total, column) => total + band + (bandExtra[column] ?? 0) + (half - 1) * minGap),
+    );
     planes.forEach((plane) => (plane.visible = false));
     for (let column = 0; column < columns; column += 1) {
       const extra = bandExtra[column] ?? 0;
@@ -227,8 +235,9 @@ export function initDragField(field: HTMLElement): Cleanup {
     const stepY = (targetY - offsetY) * damp(21, dt);
     offsetX += stepX;
     offsetY += stepY;
-    curve += ((dragging ? 1 : 0) - curve) * damp(13, dt);
-    camera.position.z += ((dragging ? 450 : 500) - camera.position.z) * damp(7, dt);
+    const held = dragging || swiping;
+    curve += ((held ? 1 : 0) - curve) * damp(13, dt);
+    camera.position.z += ((held ? 450 : 500) - camera.position.z) * damp(7, dt);
     planes.forEach((plane, i) => {
       const position = base[i];
       if (!position) return;
@@ -251,7 +260,9 @@ export function initDragField(field: HTMLElement): Cleanup {
       // Heading and photographs use the same rendered displacement through release and inertia.
       const nextX = gsap.utils.clamp(-titleLimitX, titleLimitX, titleX + stepX * 0.28);
       const nextY = gsap.utils.clamp(-titleLimitY, titleLimitY, titleY + stepY * 0.23);
-      const speed = Math.hypot(nextX - titleX, nextY - titleY) / dt;
+      // The blur follows the field, so the heading stays soft while photographs pass over it
+      // even after it has reached the end of its own travel.
+      const speed = Math.hypot(stepX * 0.28, stepY * 0.23) / dt;
       titleX = nextX;
       titleY = nextY;
       titleBlur += (Math.min(4.5, speed * 0.018) - titleBlur) * damp(23, dt);
@@ -260,7 +271,7 @@ export function initDragField(field: HTMLElement): Cleanup {
     }
     renderer.render(scene, camera);
     const moving =
-      dragging ||
+      held ||
       Math.hypot(targetX - offsetX, targetY - offsetY) > 0.02 ||
       titleBlur > 0.05 ||
       curve > 0.001 ||
@@ -282,6 +293,9 @@ export function initDragField(field: HTMLElement): Cleanup {
   const onContextLost = (): void => {
     if (failed || disposed) return;
     failed = true;
+    interactive = false;
+    swiping = false;
+    gsap.killTweensOf(glide);
     entranceCleanup?.();
     stop();
     canvas.hidden = true;
@@ -295,7 +309,8 @@ export function initDragField(field: HTMLElement): Cleanup {
   const proxy = document.createElement('div');
   const syncDrag = function (this: Draggable): void {
     targetX = this.x * 1.2;
-    targetY = touch ? 0 : this.y * 1.2;
+    // A phone's vertical swipe drives the field through the touch listeners below.
+    if (!touch) targetY = this.y * 1.2;
     kick();
   };
   const [drag] = Draggable.create(proxy, {
@@ -313,6 +328,9 @@ export function initDragField(field: HTMLElement): Cleanup {
       field.classList.add('is-dragging');
       kick();
     },
+    onDragStart() {
+      field.classList.add('has-dragged');
+    },
     onDrag: syncDrag,
     onThrowUpdate: syncDrag,
     onRelease() {
@@ -322,6 +340,74 @@ export function initDragField(field: HTMLElement): Cleanup {
     },
   });
   drag?.disable();
+  /* On a phone the field keeps `touch-action: pan-y`, so a vertical swipe still scrolls the
+     page natively. The passive listeners below only follow the finger: the field moves with
+     it on top of the scroll, then glides to a stop like the sideways throw. */
+  const swipeRate = 1.3;
+  let swipeAxis: '' | 'x' | 'y' = '',
+    swipeX = 0,
+    swipeY = 0,
+    swipeTime = 0,
+    swipeVelocity = 0;
+  const onTouchStart = (event: TouchEvent): void => {
+    const point = event.touches[0];
+    if (!interactive || !point || event.touches.length > 1) {
+      swipeAxis = 'x';
+      return;
+    }
+    gsap.killTweensOf(glide);
+    swipeAxis = '';
+    swipeX = point.clientX;
+    swipeY = point.clientY;
+    swipeTime = event.timeStamp;
+    swipeVelocity = 0;
+  };
+  const onTouchMove = (event: TouchEvent): void => {
+    const point = event.touches[0];
+    if (!point || swipeAxis === 'x') return;
+    if (!swipeAxis) {
+      const dx = point.clientX - swipeX,
+        dy = point.clientY - swipeY;
+      if (Math.hypot(dx, dy) < 6) return;
+      // A sideways swipe belongs to Draggable.
+      swipeAxis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+      if (swipeAxis === 'x') return;
+      swiping = true;
+      field.classList.add('has-dragged');
+    }
+    const dy = point.clientY - swipeY;
+    const elapsed = Math.max(1, event.timeStamp - swipeTime);
+    swipeVelocity += ((dy / elapsed) * 1000 - swipeVelocity) * 0.6;
+    swipeY = point.clientY;
+    swipeTime = event.timeStamp;
+    targetY += dy * swipeRate;
+    kick();
+  };
+  const onTouchEnd = (event: TouchEvent): void => {
+    if (swipeAxis !== 'y' || event.touches.length) return;
+    swipeAxis = '';
+    swiping = false;
+    // A finger that stopped before lifting leaves nothing to glide.
+    const velocity = event.timeStamp - swipeTime > 90 ? 0 : swipeVelocity;
+    const resistance = 1800;
+    glide.y = targetY;
+    gsap.to(glide, {
+      y: targetY + ((velocity * Math.abs(velocity)) / (2 * resistance)) * swipeRate,
+      duration: gsap.utils.clamp(0.3, 1.1, Math.abs(velocity) / resistance),
+      ease: 'power2.out',
+      onUpdate: () => {
+        targetY = glide.y;
+        kick();
+      },
+    });
+    kick();
+  };
+  if (touch) {
+    field.addEventListener('touchstart', onTouchStart, { passive: true });
+    field.addEventListener('touchmove', onTouchMove, { passive: true });
+    field.addEventListener('touchend', onTouchEnd, { passive: true });
+    field.addEventListener('touchcancel', onTouchEnd, { passive: true });
+  }
   const onVisibility = (): void => {
     if (document.hidden) stop();
     else kick();
@@ -369,6 +455,7 @@ export function initDragField(field: HTMLElement): Cleanup {
           onComplete: () => {
             field.dataset['fieldState'] = 'ready';
             field.dataset['cursor'] = 'Drag Me';
+            interactive = true;
             drag?.enable();
           },
         })
@@ -399,6 +486,12 @@ export function initDragField(field: HTMLElement): Cleanup {
     resize.disconnect();
     drag?.tween?.kill();
     drag?.kill();
+    gsap.killTweensOf(glide);
+    field.removeEventListener('touchstart', onTouchStart);
+    field.removeEventListener('touchmove', onTouchMove);
+    field.removeEventListener('touchend', onTouchEnd);
+    field.removeEventListener('touchcancel', onTouchEnd);
+    field.classList.remove('has-dragged');
     document.removeEventListener('visibilitychange', onVisibility);
     canvas.removeEventListener('webglcontextlost', onContextLost);
     planes.forEach((plane) => plane.geometry.dispose());

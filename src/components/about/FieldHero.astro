@@ -116,6 +116,11 @@ const tiles = fieldTiles.map((image, index) => {
     visibility: hidden;
   }
 
+  /* The canvas comes after the heading, so a moving photograph passes over it. */
+  .field:global(.has-webgl) .field__title {
+    z-index: auto;
+  }
+
   .field:global(.is-static) {
     cursor: auto;
   }
@@ -209,10 +214,18 @@ const tiles = fieldTiles.map((image, index) => {
     text-transform: uppercase;
     color: var(--color-text-dim);
     opacity: 0;
+    z-index: 3;
+    pointer-events: none;
   }
 
   .field[data-field-state='ready'] .field__hint {
     opacity: 1;
+  }
+
+  /* The hint has done its job once the field has been moved. */
+  .field:global(.has-dragged) .field__hint {
+    opacity: 0;
+    transition: opacity 0.5s ease;
   }
 
   @media (max-width: 1024px) {
@@ -228,6 +241,27 @@ const tiles = fieldTiles.map((image, index) => {
   @media (max-width: 767px) {
     .field {
       --cell: max(220px, 100cqw / 2.1);
+    }
+    /* On a phone the photographs darken towards the top and bottom edges, so the field sinks
+       into the black page as it scrolls away and the next section rises out of the same black.
+       The wider layouts keep a row of photographs near each edge and stay unshaded. */
+    .field::before,
+    .field::after {
+      content: '';
+      position: absolute;
+      z-index: 2;
+      left: 0;
+      right: 0;
+      height: 42%;
+      pointer-events: none;
+    }
+    .field::before {
+      top: 0;
+      background: linear-gradient(to bottom, #000, rgb(0 0 0 / 72%) 26%, rgb(0 0 0 / 32%) 56%, rgb(0 0 0 / 8%) 84%, transparent);
+    }
+    .field::after {
+      bottom: 0;
+      background: linear-gradient(to top, #000, rgb(0 0 0 / 72%) 26%, rgb(0 0 0 / 32%) 56%, rgb(0 0 0 / 8%) 84%, transparent);
     }
     .field__title h1 {
       font-size: 24px;
