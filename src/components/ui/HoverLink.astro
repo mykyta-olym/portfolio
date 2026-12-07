@@ -169,9 +169,11 @@ const {
     }
   }
 
+  /* A finger gets a 44px row. A dense list can ask for less with --hover-touch-min, never
+     below the 24px minimum target. */
   @media (pointer: coarse) {
     a.hover-link {
-      --hover-touch-target: 2.75rem;
+      --hover-touch-target: max(var(--hover-touch-min, 2.75rem), 1.5rem);
     }
   }
 </style>

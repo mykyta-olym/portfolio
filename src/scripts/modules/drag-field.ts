@@ -139,17 +139,59 @@ export function initDragField(field: HTMLElement): Cleanup {
     radius = Math.min(width, height) * 1.2;
     titleLimitX = Math.min(width * 0.12, 110);
     titleLimitY = Math.min(height * 0.1, 58);
+    const count = images.length;
+    const ratio = (i: number): number => {
+      const image = images[i % count];
+      return image && image.width ? image.height / image.width : 0.75;
+    };
+    if (width < 768 && height > width) {
+      layoutCompact(width / height, ratio);
+      return;
+    }
     const planeW = width <= 1024 ? 135 : 200;
-    const heights = images.map((image) => (planeW * image.height) / image.width);
     const cellW = planeW * 1.12;
-    const cellH = Math.max(...heights) + planeW * 0.12;
+    const cellH = Math.max(...images.map((_, i) => planeW * ratio(i))) + planeW * 0.12;
     gridW = 4 * cellW;
-    gridH = Math.ceil(images.length / 4) * cellH;
+    gridH = Math.ceil(count / 4) * cellH;
     planes.forEach((plane, i) => {
+      plane.visible = i < count;
       plane.geometry.dispose();
-      plane.geometry = new PlaneGeometry(planeW, heights[i]);
+      plane.geometry = new PlaneGeometry(planeW, planeW * ratio(i));
       // Bounded offsets leave breathing room between the photographs.
       base[i] = { x: ((i % 4) + 0.5) * cellW + Math.sin(i * 7) * 5, y: (Math.floor(i / 4) + 0.5) * cellH + Math.cos(i * 3) * 5 };
+    });
+  };
+  /* A portrait phone: the desktop grid left four small photographs in a mostly black screen.
+     Here every photograph appears twice, in two columns that stop just short of the screen
+     edges, each column stacked by the photographs' own heights, the right one half a row lower
+     with its copies half a column apart. The grid is wider and taller than the view plus one
+     tile, so a photograph only wraps around out of sight. */
+  const layoutCompact = (aspect: number, ratio: (i: number) => number): void => {
+    const count = images.length;
+    const viewH = 2 * 500 * Math.tan((camera.fov * Math.PI) / 360);
+    const viewW = viewH * aspect;
+    const tileW = viewW * 0.31;
+    const planeW = tileW / 0.6;
+    const cellW = viewW * 0.665;
+    const heights = images.map((_, i) => tileW * ratio(i));
+    const total = heights.reduce((sum, h) => sum + h, 0);
+    const gap = Math.max(tileW * 0.16, (viewH + Math.max(...heights) - total) / count + 2);
+    gridW = 2 * cellW;
+    gridH = total + gap * count;
+    [0, 1].forEach((column) => {
+      let y = column * (gridH / count / 2);
+      for (let row = 0; row < count; row += 1) {
+        const photo = (row + column * (count / 2)) % count;
+        const index = column * count + photo;
+        const height = heights[photo] ?? 0;
+        const plane = planes[index];
+        if (!plane) continue;
+        plane.visible = true;
+        plane.geometry.dispose();
+        plane.geometry = new PlaneGeometry(planeW, planeW * ratio(photo));
+        base[index] = { x: (column + 0.5) * cellW + Math.sin(index * 7) * 2, y: y + height / 2 };
+        y += height + gap;
+      }
     });
   };
   const wrap = (value: number, size: number): number => (((value % size) + size) % size) - size / 2;
@@ -280,9 +322,13 @@ export function initDragField(field: HTMLElement): Cleanup {
         return;
       }
       window.clearTimeout(textureDeadline);
-      textures.forEach((texture) => {
+      // Two planes per photograph: the phone layout shows both, the desktop grid the first.
+      const materials = textures.map((texture) => {
         texture.colorSpace = SRGBColorSpace;
-        const plane = new Mesh(new PlaneGeometry(), new MeshBasicMaterial({ map: texture, side: DoubleSide }));
+        return new MeshBasicMaterial({ map: texture, side: DoubleSide });
+      });
+      [...materials, ...materials].forEach((material) => {
+        const plane = new Mesh(new PlaneGeometry(), material);
         planes.push(plane);
         scene.add(plane);
       });
@@ -330,10 +376,10 @@ export function initDragField(field: HTMLElement): Cleanup {
     drag?.kill();
     document.removeEventListener('visibilitychange', onVisibility);
     canvas.removeEventListener('webglcontextlost', onContextLost);
-    planes.forEach((plane) => {
-      plane.geometry.dispose();
-      plane.material.map?.dispose();
-      plane.material.dispose();
+    planes.forEach((plane) => plane.geometry.dispose());
+    new Set(planes.map((plane) => plane.material)).forEach((material) => {
+      material.map?.dispose();
+      material.dispose();
     });
     renderer.dispose();
     canvas.remove();

@@ -1,5 +1,5 @@
 import { gsap, ScrollTrigger } from '@/scripts/core/gsap';
-import { desktopScrollMotion, type Cleanup } from '@/scripts/core/motion';
+import { scrollMotion, type Cleanup } from '@/scripts/core/motion';
 
 export function activeIndex(progress: number, count: number): number {
   return Math.min(count - 1, Math.max(0, Math.floor(progress * count)));
@@ -10,7 +10,8 @@ export function initDisciplines(section: HTMLElement): Cleanup {
   const first = items[0];
   if (!first) return () => undefined;
   const media = gsap.matchMedia();
-  media.add(`${desktopScrollMotion} and (prefers-reduced-motion: no-preference)`, () => {
+  // Every screen tall enough to pin: on a phone the list and the picture stack (Disciplines.astro).
+  media.add(scrollMotion, () => {
     let active = first;
     active.classList.add('is-active');
     section.classList.add('is-pinned');

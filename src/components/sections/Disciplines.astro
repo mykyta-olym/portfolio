@@ -140,4 +140,54 @@ import { disciplines } from '@/data/disciplines';
       --discipline-media-width: min(36vw, 52svh);
     }
   }
+
+  /* A portrait phone or tablet pins too: the titles over the active picture. Each item's
+     box is dropped from the layout, so its title and figure take places in the list's own
+     grid; every figure sits in the one row under the titles, and the row is as tall as the
+     tallest figure, so changing the active item never moves the layout. */
+  @media (max-width: 1023px) and (orientation: portrait) {
+    .disciplines:global(.is-pinned) .disciplines__sticky {
+      align-content: center;
+      grid-template-rows: auto auto;
+      gap: clamp(1.25rem, 4svh, 2rem);
+      padding-block: clamp(5.25rem, 13svh, 7rem) clamp(1.5rem, 5svh, 3rem);
+    }
+
+    .disciplines:global(.is-pinned) .disciplines__list {
+      grid-template-rows: repeat(var(--count), auto) auto;
+      align-content: start;
+      gap: 0.15rem;
+      padding-inline: 0;
+    }
+
+    .disciplines:global(.is-pinned) .disciplines__item {
+      display: contents;
+    }
+
+    .disciplines:global(.is-pinned) .disciplines__title {
+      font-size: clamp(1.75rem, 8.4vw, 2.75rem);
+    }
+
+    .disciplines:global(.is-pinned) .disciplines__figure {
+      position: relative;
+      grid-row: calc(var(--count) + 1);
+      grid-column: 1;
+      inset: auto;
+      translate: 0 0.75rem;
+      width: min(100%, 30rem);
+      min-height: 0;
+      margin: clamp(1rem, 3svh, 1.75rem) 0 0;
+      transition:
+        opacity var(--duration-base) ease,
+        translate var(--duration-base) var(--ease-hover);
+    }
+
+    .disciplines:global(.is-pinned) .disciplines__item:global(.is-active) .disciplines__figure {
+      translate: 0 0;
+    }
+
+    .disciplines:global(.is-pinned) .disciplines__description {
+      max-width: 40ch;
+    }
+  }
 </style>

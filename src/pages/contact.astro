@@ -15,7 +15,7 @@ import { href } from '@/lib/paths';
 >
   <section class="contact" aria-labelledby="contact-title" data-reveal-group>
     <picture class="contact__backdrop" aria-hidden="true" data-reveal="fade" data-reveal-motion="opacity">
-      <source media="(prefers-reduced-motion: reduce), (pointer: coarse)" srcset={href('media/contact/cubic-still.webp')} />
+      <source media="(prefers-reduced-motion: reduce)" srcset={href('media/contact/cubic-still.webp')} />
       <img src={href('media/contact/cubic-loop.webp')} alt="" width="800" height="500" fetchpriority="high" />
     </picture>
 
@@ -252,7 +252,8 @@ import { href } from '@/lib/paths';
     }
   }
 
-  @media (max-width: 1023px), (max-height: 640px) {
+  /* A tablet, or a desktop window too short for the absolute cards. */
+  @media (min-width: 768px) and (max-width: 1023px), (min-width: 768px) and (max-height: 640px) {
     .contact {
       align-content: center;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -320,13 +321,58 @@ import { href } from '@/lib/paths';
     }
   }
 
-  @media (max-width: 639px) {
+  /* A phone: the heading, the button and the address over the moving cubes, as one
+     column. The social links are in the menu, so the second card stays out. */
+  @media (max-width: 767px) {
     .contact {
-      grid-template-columns: minmax(0, 1fr);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 55px;
+      padding: min(33svh, 280px) 0 100px;
     }
-
+    .contact__backdrop img {
+      object-fit: contain;
+      object-position: bottom center;
+    }
+    .contact__centre {
+      transform: none;
+      margin-bottom: 0;
+      width: 100%;
+    }
+    .contact__title {
+      font-size: 48px;
+      line-height: 45px;
+    }
+    .contact__text {
+      margin-top: 30px;
+      padding-inline: 30px;
+      font-size: 14px;
+      line-height: 18px;
+      min-height: 54px;
+    }
+    .contact__centre > div {
+      margin-top: 70px;
+    }
     .contact__card {
-      justify-self: center;
+      position: relative;
+      inset: auto;
+      width: 290px;
+      max-width: calc(100% - 32px);
+      padding: 0 3px 3px;
+      font-size: 12px;
+    }
+    .contact__paper {
+      padding: 0;
+    }
+    .contact__card-label {
+      height: 29px;
+    }
+    .contact__mail {
+      margin-top: 0;
+    }
+    .contact__card--social {
+      display: none;
     }
   }
 </style>

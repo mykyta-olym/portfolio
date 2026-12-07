@@ -1,8 +1,14 @@
 const query = typeof window === 'undefined' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
 
-export const desktopScrollMotion = '(min-width: 1024px) and (min-height: 641px) and (hover: hover) and (pointer: fine)';
+/** Scroll scenes (pinned sections, the footer curtain) run on every screen tall enough to pin. */
+export const scrollMotion = '(min-height: 480px) and (prefers-reduced-motion: no-preference)';
 
-export const entranceDuration = 0.44;
+/* A phone scrolls past an element faster than a mouse wheel does, and 0.44 s with the lines
+   landing almost at once finished before the reader saw it. Touch screens get a longer
+   entrance with a visible line-by-line start; the lines still come to rest together. */
+const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+export const entranceDuration = touch ? 0.72 : 0.44;
 
 /** Leave enough velocity to finish on the next frame when only a pixel or two remain. */
 export function entranceEase(progress: number): number {
@@ -11,7 +17,7 @@ export function entranceEase(progress: number): number {
 
 /** Stagger the start while bringing all elements in a group to rest together. */
 export function entranceTiming(delay = 0, count = 1) {
-  const stagger = count > 1 ? Math.min(0.026, 0.09 / (count - 1)) : 0;
+  const stagger = count > 1 ? (touch ? Math.min(0.075, 0.3 / (count - 1)) : Math.min(0.026, 0.09 / (count - 1))) : 0;
   return {
     delay,
     stagger,

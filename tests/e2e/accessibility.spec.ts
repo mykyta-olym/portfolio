@@ -8,8 +8,18 @@ for (const path of [...pages, 'no-such-page/']) {
     if (path !== 'no-such-page/') await waitForStage(page);
     // Let entrance motion finish so text is measured at its final colour and position.
     await page.waitForTimeout(2200);
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    const summary = results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s), e.g. ${v.nodes[0]?.target.join(' ')}`);
+    const scan = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']);
+    const describe = (results: Awaited<ReturnType<AxeBuilder['analyze']>>) =>
+      results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s), e.g. ${v.nodes[0]?.target.join(' ')}`);
+    // The footer's rows reach their final colour only once the page has slid off them, so the
+    // footer is checked at the end of the page and everything else at the top.
+    const hasFooter = (await page.locator('.footer').count()) > 0;
+    const summary = describe(await (hasFooter ? scan().exclude('.footer') : scan()).analyze());
+    if (hasFooter) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(800);
+      summary.push(...describe(await scan().include('.footer').analyze()));
+    }
     expect(summary).toEqual([]);
   });
 }

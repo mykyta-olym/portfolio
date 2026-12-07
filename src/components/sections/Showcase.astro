@@ -144,6 +144,34 @@ import showcase from '@/assets/renders/showcase.webp';
     }
   }
 
+  /* A portrait screen pins as well. The caption clears the navigation pill, and the
+     landscape render is shown whole at the frame's width, laptop centred near the bottom,
+     so the shrinking frame never crops the screen with the portrait on it. */
+  @media (max-width: 1023px) and (orientation: portrait) {
+    .showcase:global(.is-pinned) .showcase__caption {
+      inset-block-start: clamp(5.25rem, 13svh, 7rem);
+    }
+
+    .showcase:global(.is-pinned) .showcase__title {
+      font-size: clamp(2.125rem, 9vw, 3.5rem);
+    }
+
+    .showcase:global(.is-pinned) .showcase__text {
+      max-width: 34ch;
+      font-size: clamp(1rem, 4vw, 1.25rem);
+    }
+
+    .showcase:global(.is-pinned) .showcase__frame :global(.showcase__image) {
+      position: absolute;
+      inset: 15% auto 0 -45%;
+      width: 160%;
+      max-width: none;
+      height: 85%;
+      object-fit: contain;
+      object-position: 50% 100%;
+    }
+  }
+
   @media (min-aspect-ratio: 16 / 5) {
     .showcase:global(.is-pinned) .showcase__frame :global(.showcase__image) {
       width: auto;
