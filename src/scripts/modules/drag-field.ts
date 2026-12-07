@@ -162,43 +162,62 @@ export function initDragField(field: HTMLElement): Cleanup {
       base[i] = { x: ((i % 4) + 0.5) * cellW + Math.sin(i * 7) * 5, y: (Math.floor(i / 4) + 0.5) * cellH + Math.cos(i * 3) * 5 };
     });
   };
-  /* A portrait phone: the desktop grid left four small photographs in a mostly black screen.
-     Here every photograph appears twice, in two columns that stop just short of the screen
-     edges, each column stacked by the photographs' own heights. A phone drags the field only
-     sideways, so the photographs never move up or down: both columns leave the same clear
-     band across the middle, where the caption sits, and the photographs slide past it without
-     crossing the text. The grid is wider and taller than the view plus one tile, so a
-     photograph only wraps around out of sight. */
+  /* A portrait phone, laid out like the reference: two columns of large photographs, a third
+     of the screen wide each, with plenty of black between them and between the photographs.
+     The grid has four columns of four photographs. The two columns on screen at rest show
+     all eight photographs once; the copies sit two columns away, so a photograph never
+     appears twice on the screen while the field is dragged. A phone drags the field only
+     sideways, so the photographs never move up or down: every column leaves a clear band
+     across the middle, where the caption sits, each with its photographs at a slightly
+     different height around it. */
   const layoutCompact = (aspect: number, ratio: (i: number) => number, bandShare: number): void => {
     const count = images.length;
+    const half = Math.ceil(count / 2);
+    const columns = 4;
     const viewH = 2 * 500 * Math.tan((camera.fov * Math.PI) / 360);
     const viewW = viewH * aspect;
-    const tileW = viewW * 0.31;
+    const tileW = viewW * 0.355;
     const planeW = tileW / 0.6;
-    const cellW = viewW * 0.665;
+    const cellW = viewW * 0.62;
     const band = viewH * bandShare;
-    const heights = images.map((_, i) => tileW * ratio(i));
-    const total = heights.reduce((sum, h) => sum + h, 0);
-    const gap = Math.max(tileW * 0.16, (viewH + Math.max(...heights) - total - band) / Math.max(1, count - 1) + 2);
-    gridW = 2 * cellW;
-    gridH = total + gap * (count - 1) + band;
-    [0, 1].forEach((column) => {
-      // wrap() centres the grid on the view, so gridH / 2 is the middle of the screen. Each
-      // column starts just above the band and comes back round to just below it.
-      let y = gridH / 2 + band / 2;
-      for (let row = 0; row < count; row += 1) {
-        const photo = (row + column * (count / 2)) % count;
-        const index = column * count + photo;
-        const height = heights[photo] ?? 0;
+    // wrap() centres the grid, so columns 1 and 2 are the pair on screen at rest. They hold
+    // the two halves of the set; columns 0 and 3 hold the copies in another order.
+    const photoAt = (column: number, row: number): number => {
+      const turn = column === 0 || column === 3 ? 2 : 0;
+      const first = column === 1 || column === 3 ? 0 : half;
+      return (first + ((row + turn) % half)) % count;
+    };
+    const planeAt = (column: number, row: number): number => photoAt(column, row) + (column === 0 || column === 3 ? count : 0);
+    // Extra room around the caption per column, and how much of it sits above the caption.
+    const bandExtra = [0.06, 0.02, 0.08, 0.04].map((share) => share * viewH);
+    const bandAbove = [0.5, 0.2, 0.8, 0.3];
+    const totals = [...Array(columns).keys()].map((column) =>
+      [...Array(half).keys()].reduce((sum, row) => sum + tileW * ratio(photoAt(column, row)), 0),
+    );
+    const minGap = viewH * 0.09;
+    gridW = columns * cellW;
+    // Taller than the view, so the photograph that wraps around is always out of sight.
+    gridH = Math.max(viewH * 1.12, ...totals.map((total, column) => total + band + (bandExtra[column] ?? 0) + (half - 1) * minGap));
+    planes.forEach((plane) => (plane.visible = false));
+    for (let column = 0; column < columns; column += 1) {
+      const extra = bandExtra[column] ?? 0;
+      const gap = (gridH - (totals[column] ?? 0) - band - extra) / Math.max(1, half - 1);
+      // gridH / 2 is the middle of the screen: start just above the band and come back round
+      // to just below it.
+      let y = gridH / 2 + band / 2 + extra * (bandAbove[column] ?? 0.5);
+      for (let row = 0; row < half; row += 1) {
+        const photo = photoAt(column, row);
+        const index = planeAt(column, row);
         const plane = planes[index];
         if (!plane) continue;
+        const height = tileW * ratio(photo);
         plane.visible = true;
         plane.geometry.dispose();
         plane.geometry = new PlaneGeometry(planeW, planeW * ratio(photo));
-        base[index] = { x: (column + 0.5) * cellW + Math.sin(index * 7) * 2, y: y + height / 2 };
+        base[index] = { x: (column + 0.5) * cellW, y: y + height / 2 };
         y += height + gap;
       }
-    });
+    }
   };
   const wrap = (value: number, size: number): number => (((value % size) + size) % size) - size / 2;
   const render = (now: number): void => {
