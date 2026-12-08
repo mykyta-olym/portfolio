@@ -84,6 +84,31 @@ const tiles = fieldTiles.map((image, index) => {
     cursor: grabbing;
   }
 
+  /* The photographs darken towards the top and bottom edges, so the field sinks into the black
+     page as it scrolls away and the next section rises out of the same black, instead of the
+     photographs ending at a hard line. The wider layouts keep a row of photographs near each
+     edge, so their fades are shallower. */
+  .field::before,
+  .field::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    left: 0;
+    right: 0;
+    height: 26%;
+    pointer-events: none;
+  }
+
+  .field::before {
+    top: 0;
+    background: linear-gradient(to bottom, #000, rgb(0 0 0 / 72%) 26%, rgb(0 0 0 / 32%) 56%, rgb(0 0 0 / 8%) 84%, transparent);
+  }
+
+  .field::after {
+    bottom: 0;
+    background: linear-gradient(to top, #000, rgb(0 0 0 / 72%) 26%, rgb(0 0 0 / 32%) 56%, rgb(0 0 0 / 8%) 84%, transparent);
+  }
+
   .field__tiles {
     position: absolute;
     inset: 0;
@@ -242,26 +267,10 @@ const tiles = fieldTiles.map((image, index) => {
     .field {
       --cell: max(220px, 100cqw / 2.1);
     }
-    /* On a phone the photographs darken towards the top and bottom edges, so the field sinks
-       into the black page as it scrolls away and the next section rises out of the same black.
-       The wider layouts keep a row of photographs near each edge and stay unshaded. */
+    /* The phone layout leaves the middle clear, so its fades reach further in. */
     .field::before,
     .field::after {
-      content: '';
-      position: absolute;
-      z-index: 2;
-      left: 0;
-      right: 0;
       height: 42%;
-      pointer-events: none;
-    }
-    .field::before {
-      top: 0;
-      background: linear-gradient(to bottom, #000, rgb(0 0 0 / 72%) 26%, rgb(0 0 0 / 32%) 56%, rgb(0 0 0 / 8%) 84%, transparent);
-    }
-    .field::after {
-      bottom: 0;
-      background: linear-gradient(to top, #000, rgb(0 0 0 / 72%) 26%, rgb(0 0 0 / 32%) 56%, rgb(0 0 0 / 8%) 84%, transparent);
     }
     .field__title h1 {
       font-size: 24px;

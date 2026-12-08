@@ -334,25 +334,48 @@ test('the about field moves when dragged', async ({ page, isMobile }) => {
   expect(await titleX()).toBeLessThan(-30);
 });
 
-test('a vertical swipe scrolls the page and moves the about field with it', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'touch swipes are a phone interaction');
+test('a finger drags the about field both ways, and a vertical swipe also scrolls', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'touch dragging is a phone interaction');
   await page.goto('about/');
   await waitForStage(page);
   await expect(page.locator('.field')).toHaveAttribute('data-field-state', 'ready');
   await expect(page.locator('.field__hint')).toHaveCSS('opacity', '1');
   const title = page.locator('[data-field-title]');
+  const offset = (): Promise<{ x: number; y: number }> =>
+    title.evaluate((element) => {
+      const matrix = new DOMMatrix(getComputedStyle(element).transform);
+      return { x: matrix.m41, y: matrix.m42 };
+    });
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 200, y: 650 }] });
-  for (let step = 1; step <= 12; step += 1) {
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 200, y: 650 - step * 15 }] });
-    await page.waitForTimeout(30);
-  }
-  // The heading follows the photographs up, on top of the native scroll.
-  expect(await title.evaluate((element) => new DOMMatrix(getComputedStyle(element).transform).m42)).toBeLessThan(-20);
+  const drag = async (points: [number, number][]): Promise<void> => {
+    const [first, ...rest] = points;
+    if (!first) return;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: first[0], y: first[1] }] });
+    for (const [x, y] of rest) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+      await page.waitForTimeout(30);
+    }
+  };
+  // Sideways first, then on a slant: the field follows in both directions, like the mouse,
+  // and the page stays where it is.
+  await drag([
+    [300, 420],
+    ...[...Array(12).keys()].map((step): [number, number] => [300 - (step + 1) * 14, 420 + Math.max(0, step - 3) * 14]),
+  ]);
+  const slanted = await offset();
+  expect(slanted.x).toBeLessThan(-20);
+  expect(slanted.y).toBeGreaterThan(15);
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await expect(page.locator('.field')).toHaveClass(/has-dragged/);
   await expect(page.locator('.field__hint')).toHaveCSS('opacity', '0');
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  // Straight up: the page scrolls and the heading follows the photographs up on top of it.
+  await page.waitForTimeout(1300);
+  const before = (await offset()).y;
+  await drag([[200, 650], ...[...Array(12).keys()].map((step): [number, number] => [200, 650 - (step + 1) * 15])]);
+  expect((await offset()).y).toBeLessThan(before - 20);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
   await cdp.detach();
 });
 

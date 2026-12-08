@@ -94,10 +94,10 @@ export function initDragField(field: HTMLElement): Cleanup {
     frame = 0,
     previous = 0;
   let dragging = false;
-  // A vertical swipe on a phone scrolls the page and moves the field with it.
+  // A finger is dragging the field (the mouse sets `dragging`).
   let swiping = false;
   let interactive = false;
-  const glide = { y: 0 };
+  const glide = { x: 0, y: 0 };
   let targetX = 0,
     targetY = 0,
     offsetX = 0,
@@ -201,7 +201,7 @@ export function initDragField(field: HTMLElement): Cleanup {
     const tallest = Math.max(...images.map((_, i) => tileW * ratio(i)));
     gridW = columns * cellW;
     // A column is taller than the view by its tallest photograph, so the photograph that wraps
-    // round from one edge to the other while the field is swiped is always out of sight.
+    // round from one edge to the other while the field is dragged is always out of sight.
     gridH = Math.max(
       viewH + tallest + minGap,
       ...totals.map((total, column) => total + band + (bandExtra[column] ?? 0) + (half - 1) * minGap),
@@ -305,101 +305,122 @@ export function initDragField(field: HTMLElement): Cleanup {
     fallbackCleanup = revealFallback(field);
   };
   canvas.addEventListener('webglcontextlost', onContextLost);
+  const dragRate = 1.2;
+  const resistance = 1800;
   // A detached proxy lets Draggable own pointer capture and inertia without moving the canvas.
   const proxy = document.createElement('div');
   const syncDrag = function (this: Draggable): void {
-    targetX = this.x * 1.2;
-    // A phone's vertical swipe drives the field through the touch listeners below.
-    if (!touch) targetY = this.y * 1.2;
+    targetX = this.x * dragRate;
+    targetY = this.y * dragRate;
     kick();
   };
-  const [drag] = Draggable.create(proxy, {
-    trigger: field,
-    type: touch ? 'x' : 'x,y',
-    inertia: true,
-    throwResistance: 1800,
-    maxDuration: 1.1,
-    minimumMovement: 3,
-    zIndexBoost: false,
-    cursor: 'grab',
-    activeCursor: 'grabbing',
-    onPress() {
-      dragging = true;
-      field.classList.add('is-dragging');
-      kick();
-    },
-    onDragStart() {
-      field.classList.add('has-dragged');
-    },
-    onDrag: syncDrag,
-    onThrowUpdate: syncDrag,
-    onRelease() {
-      dragging = false;
-      field.classList.remove('is-dragging');
-      kick();
-    },
-  });
+  // The mouse drags through Draggable; a finger uses the touch listeners below.
+  const drag: Draggable | undefined = touch
+    ? undefined
+    : Draggable.create(proxy, {
+        trigger: field,
+        type: 'x,y',
+        inertia: true,
+        throwResistance: resistance,
+        maxDuration: 1.1,
+        minimumMovement: 3,
+        zIndexBoost: false,
+        cursor: 'grab',
+        activeCursor: 'grabbing',
+        onPress() {
+          dragging = true;
+          field.classList.add('is-dragging');
+          kick();
+        },
+        onDragStart() {
+          field.classList.add('has-dragged');
+        },
+        onDrag: syncDrag,
+        onThrowUpdate: syncDrag,
+        onRelease() {
+          dragging = false;
+          field.classList.remove('is-dragging');
+          kick();
+        },
+      })[0];
   drag?.disable();
-  /* On a phone the field keeps `touch-action: pan-y`, so a vertical swipe still scrolls the
-     page natively. The passive listeners below only follow the finger: the field moves with
-     it on top of the scroll, then glides to a stop like the sideways throw. */
-  const swipeRate = 1.3;
-  let swipeAxis: '' | 'x' | 'y' = '',
-    swipeX = 0,
-    swipeY = 0,
-    swipeTime = 0,
-    swipeVelocity = 0;
+  /* A finger drags the field in both directions for the whole gesture, at the mouse's rate,
+     and throws it with the same resistance when it lifts. The field keeps
+     `touch-action: pan-y`, so a gesture that starts straight up or down also scrolls the page
+     (the only way past a full-screen field); one that starts sideways or on a slant is left
+     to the field alone. The listeners are passive and only follow the finger. */
+  let touchActive = false,
+    touchStartX = 0,
+    touchStartY = 0,
+    touchX = 0,
+    touchY = 0,
+    touchTime = 0,
+    velocityX = 0,
+    velocityY = 0;
   const onTouchStart = (event: TouchEvent): void => {
     const point = event.touches[0];
-    if (!interactive || !point || event.touches.length > 1) {
-      swipeAxis = 'x';
-      return;
-    }
+    touchActive = interactive && event.touches.length === 1 && Boolean(point);
+    if (!touchActive || !point) return;
     gsap.killTweensOf(glide);
-    swipeAxis = '';
-    swipeX = point.clientX;
-    swipeY = point.clientY;
-    swipeTime = event.timeStamp;
-    swipeVelocity = 0;
+    touchStartX = touchX = point.clientX;
+    touchStartY = touchY = point.clientY;
+    touchTime = event.timeStamp;
+    velocityX = velocityY = 0;
   };
   const onTouchMove = (event: TouchEvent): void => {
     const point = event.touches[0];
-    if (!point || swipeAxis === 'x') return;
-    if (!swipeAxis) {
-      const dx = point.clientX - swipeX,
-        dy = point.clientY - swipeY;
-      if (Math.hypot(dx, dy) < 6) return;
-      // A sideways swipe belongs to Draggable.
-      swipeAxis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
-      if (swipeAxis === 'x') return;
+    if (!touchActive || !point) return;
+    if (event.touches.length > 1) {
+      // A second finger is a pinch or a scroll, not a drag.
+      touchActive = false;
+      swiping = false;
+      kick();
+      return;
+    }
+    if (!swiping) {
+      if (Math.hypot(point.clientX - touchStartX, point.clientY - touchStartY) < 3) return;
       swiping = true;
       field.classList.add('has-dragged');
     }
-    const dy = point.clientY - swipeY;
-    const elapsed = Math.max(1, event.timeStamp - swipeTime);
-    swipeVelocity += ((dy / elapsed) * 1000 - swipeVelocity) * 0.6;
-    swipeY = point.clientY;
-    swipeTime = event.timeStamp;
-    targetY += dy * swipeRate;
+    const dx = point.clientX - touchX,
+      dy = point.clientY - touchY;
+    const elapsed = Math.max(1, event.timeStamp - touchTime);
+    velocityX += ((dx / elapsed) * 1000 - velocityX) * 0.6;
+    velocityY += ((dy / elapsed) * 1000 - velocityY) * 0.6;
+    touchX = point.clientX;
+    touchY = point.clientY;
+    touchTime = event.timeStamp;
+    targetX += dx * dragRate;
+    targetY += dy * dragRate;
     kick();
   };
   const onTouchEnd = (event: TouchEvent): void => {
-    if (swipeAxis !== 'y' || event.touches.length) return;
-    swipeAxis = '';
+    if (!touchActive || event.touches.length) return;
+    touchActive = false;
+    if (!swiping) return;
     swiping = false;
-    // A finger that stopped before lifting leaves nothing to glide.
-    const velocity = event.timeStamp - swipeTime > 90 ? 0 : swipeVelocity;
-    const resistance = 1800;
-    glide.y = targetY;
-    gsap.to(glide, {
-      y: targetY + ((velocity * Math.abs(velocity)) / (2 * resistance)) * swipeRate,
-      duration: gsap.utils.clamp(0.3, 1.1, Math.abs(velocity) / resistance),
-      ease: 'power2.out',
-      onUpdate: () => {
-        targetY = glide.y;
-        kick();
-      },
-    });
+    // A finger that stopped before lifting leaves nothing to throw.
+    const fresh = event.timeStamp - touchTime <= 90;
+    const throwX = fresh ? velocityX : 0,
+      throwY = fresh ? velocityY : 0;
+    const speed = Math.hypot(throwX, throwY);
+    if (speed > 1) {
+      // power2.out starts at the finger's speed and covers half of speed x duration.
+      const duration = gsap.utils.clamp(0.3, 1.1, speed / resistance);
+      glide.x = targetX;
+      glide.y = targetY;
+      gsap.to(glide, {
+        x: targetX + throwX * duration * 0.5 * dragRate,
+        y: targetY + throwY * duration * 0.5 * dragRate,
+        duration,
+        ease: 'power2.out',
+        onUpdate: () => {
+          targetX = glide.x;
+          targetY = glide.y;
+          kick();
+        },
+      });
+    }
     kick();
   };
   if (touch) {
